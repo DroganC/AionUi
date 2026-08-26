@@ -4,6 +4,7 @@ import { isBackendHttpError } from '@/common/adapter/httpBridge';
 import { isSideQuestionSupported } from '@/common/chat/sideQuestion';
 import { parseError, uuid } from '@/common/utils';
 import AgentModeSelector from '@/renderer/components/agent/AgentModeSelector';
+import AgentPresetSelector from '@/renderer/components/agent/AgentPresetSelector';
 import ContextUsageIndicator from '@/renderer/components/agent/ContextUsageIndicator';
 import CommandQueuePanel from '@/renderer/components/chat/CommandQueuePanel';
 import MobileActionSheet, {
@@ -33,6 +34,7 @@ import {
 } from '@/renderer/pages/conversation/platforms/useConversationCommandQueue';
 import { usePreviewContext } from '@/renderer/pages/conversation/Preview';
 import { useConversationRuntimeView } from '@/renderer/pages/conversation/runtime/useConversationRuntimeView';
+import { getConversationOrNull } from '@/renderer/pages/conversation/utils/conversationCache';
 import { getConversationRuntimeWorkspaceErrorMessage } from '@/renderer/pages/conversation/utils/conversationCreateError';
 import { getChatSurfaceWidthClass } from '@/renderer/pages/conversation/utils/chatSurfaceWidth';
 import { useTeamPermission } from '@/renderer/pages/team/hooks/TeamPermissionContext';
@@ -47,10 +49,11 @@ import { localSelectionItems, mergeFileSelectionItems } from '@/renderer/utils/f
 import { collectChatFileRefs, splitChatFileRefs } from '@/renderer/utils/file/messageFiles';
 import type { ChatFileRef } from '@/common/types/chatFile';
 import { Button, Message, Tag } from '@arco-design/web-react';
-import { Brain, Lightning, MagicHat, Shield } from '@icon-park/react';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Brain, Layers, Lightning, MagicHat, Shield } from '@icon-park/react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { classifyConversationBusyError } from '../conversationBusyError';
+import { isDeepseekHarnessBackend } from '@/renderer/utils/model/dshAgentPresets';
 import { buildSendFailureError } from './buildSendFailureError';
 import { useAcpInitialMessage } from './useAcpInitialMessage';
 import type { UseAcpMessageReturn } from './useAcpMessage';
@@ -60,6 +63,7 @@ const configErrorMessageKey = (error: unknown) => {
   if (errorKind === 'command_ack') return 'agent.config.commandAck';
   if (errorKind === 'confirmation_timeout') return 'agent.config.timeout';
   if (errorKind === 'config_update_in_progress') return 'agent.config.busy';
+  if (errorKind === 'preset_locked') return 'agent.preset.lockedError';
   return 'agent.config.failed';
 };
 
@@ -174,9 +178,15 @@ const AcpSendBox: React.FC<{
   });
   const runtimeMode = runtimeConfig.mode;
   const runtimeThoughtLevel = runtimeConfig.thoughtLevel;
+  const runtimeAgentPreset = runtimeConfig.agentPreset;
+  const { isRuntimeReady, setConfigOption } = runtimeConfig;
+  const showPresetSelector =
+    isDeepseekHarnessBackend(backend) ||
+    Boolean(runtimeAgentPreset?.options && runtimeAgentPreset.options.length > 0);
+  const presetLocked = runtimeAgentPreset?.description === 'locked';
   const handleThoughtLevelSetOption = useCallback(
-    async (optionId: string, value: string) => runtimeConfig.setConfigOption(optionId, value),
-    [runtimeConfig]
+    async (optionId: string, value: string) => setConfigOption(optionId, value),
+    [setConfigOption]
   );
 
   // Drive the mobile sheet's model entry off the same source AcpModelSelector uses
@@ -198,6 +208,52 @@ const AcpSendBox: React.FC<{
     if (!runtimeMode?.currentValue) return;
     setCurrentMode(runtimeMode.currentValue);
   }, [runtimeMode?.currentValue]);
+
+  const appliedGuidPresetRef = useRef(false);
+  const applyingGuidPresetRef = useRef(false);
+  useEffect(() => {
+    appliedGuidPresetRef.current = false;
+    applyingGuidPresetRef.current = false;
+  }, [conversation_id]);
+  useEffect(() => {
+    if (
+      !isRuntimeReady ||
+      appliedGuidPresetRef.current ||
+      applyingGuidPresetRef.current ||
+      presetLocked ||
+      !runtimeAgentPreset?.options?.length
+    ) {
+      return;
+    }
+    // Claim immediately so option-object identity churn cannot overlap setConfigOption.
+    applyingGuidPresetRef.current = true;
+    const presetId = runtimeAgentPreset.id;
+    const presetCurrent = runtimeAgentPreset.currentValue;
+    const presetValues = runtimeAgentPreset.options.map((option) => option.value);
+    void (async () => {
+      try {
+        const conversation = await getConversationOrNull(conversation_id);
+        const requested = (conversation?.extra as { agent_preset?: string } | undefined)?.agent_preset;
+        if (!requested) {
+          appliedGuidPresetRef.current = true;
+          return;
+        }
+        if (!presetValues.includes(requested) || presetCurrent === requested) {
+          appliedGuidPresetRef.current = true;
+          return;
+        }
+        try {
+          await setConfigOption(presetId ?? 'agent_preset', requested);
+        } catch (error) {
+          console.warn('[AcpSendBox] Failed to apply Guid agent preset:', error);
+        } finally {
+          appliedGuidPresetRef.current = true;
+        }
+      } finally {
+        applyingGuidPresetRef.current = false;
+      }
+    })();
+  }, [conversation_id, isRuntimeReady, presetLocked, runtimeAgentPreset, setConfigOption]);
 
   const handleSheetModeChange = useCallback(
     async (mode: string) => {
@@ -609,6 +665,45 @@ Please check your local CLI tool authentication status`,
       });
     }
 
+    if (showPresetSelector && runtimeAgentPreset && runtimeAgentPreset.options.length > 0) {
+      const presetOptions: MobileActionSheetOption[] = runtimeAgentPreset.options.map((item) => ({
+        key: item.value,
+        label: item.label,
+        description: item.description ?? undefined,
+        active: runtimeAgentPreset.currentValue === item.value,
+      }));
+      entries.push({
+        key: 'agent-preset',
+        icon: <Layers theme='outline' size='16' />,
+        label: t('agent.preset.label', { defaultValue: 'Preset' }),
+        meta: presetOptions.find((opt) => opt.active)?.label,
+        submenu: {
+          title: t('agent.preset.label', { defaultValue: 'Preset' }),
+          options: presetOptions,
+          onSelect: (key) => {
+            if (presetLocked) return;
+            void setConfigOption(runtimeAgentPreset.id, key)
+              .then(async () => {
+                try {
+                  await ipcBridge.conversation.update.invoke({
+                    id: conversation_id,
+                    updates: { extra: { agent_preset: key } },
+                    merge_extra: true,
+                  });
+                } catch (persistError) {
+                  console.warn(
+                    '[AcpSendBox] Failed to persist agent_preset into conversation.extra:',
+                    persistError
+                  );
+                }
+                Message.success(t('agent.preset.switchSuccess', { defaultValue: 'Agent preset updated' }));
+              })
+              .catch((error) => Message.error(t(configErrorMessageKey(error))));
+          },
+        },
+      });
+    }
+
     if (modeOptions.length > 0) {
       entries.push({
         key: 'permission',
@@ -689,6 +784,11 @@ Please check your local CLI tool authentication status`,
     model_info,
     runtimeMode,
     runtimeThoughtLevel,
+    runtimeAgentPreset,
+    showPresetSelector,
+    presetLocked,
+    conversation_id,
+    setConfigOption,
     selectModel,
     setContent,
     t,
@@ -850,6 +950,22 @@ Please check your local CLI tool authentication status`,
         }
         rightTools={
           <div className='flex items-center gap-8px min-w-0'>
+            {showPresetSelector && (
+              <AgentPresetSelector
+                conversation_id={conversation_id}
+                compact
+                compactLeadingIcon={<Layers theme='outline' size='14' fill={iconColors.secondary} />}
+                compactLabelPrefix={t('agent.preset.label', { defaultValue: 'Preset' })}
+                dynamicPresets={undefined}
+                disabled={presetLocked}
+                disabledTooltip={t('agent.preset.locked', {
+                  defaultValue: 'Wait for the current reply to finish before switching preset',
+                })}
+                beforeRuntimeSync={prepareRuntimeConfig}
+                beforeRuntimeSet={teamPermission?.warmupSession}
+                configOptionsPort={teamPermission?.configOptionsPort}
+              />
+            )}
             {showModeSelector && (
               <AgentModeSelector
                 backend={backend}

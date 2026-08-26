@@ -8,9 +8,11 @@ import { assistantRuntimeKey, isAionrsAssistant, type Assistant } from '@/common
 import { configService } from '@/common/config/configService';
 import type { AcpModelInfo } from '../types';
 import type { AgentModeOption } from '@/renderer/utils/model/agentTypes';
+import { DSH_AGENT_PRESET_OPTIONS, isDeepseekHarnessBackend } from '@/renderer/utils/model/dshAgentPresets';
 import {
   buildAgentRuntimeModeState,
   buildAgentRuntimeModelInfo,
+  buildAgentRuntimePresetOptions,
   buildAgentRuntimeSlashCommands,
   buildAgentRuntimeThoughtLevelOption,
   type AgentRuntimeCatalog,
@@ -24,6 +26,7 @@ import { useCustomAgentsLoader } from './useCustomAgentsLoader';
 export {
   buildAgentRuntimeModeState,
   buildAgentRuntimeModelInfo,
+  buildAgentRuntimePresetOptions,
   buildAgentRuntimeSlashCommands,
   type AgentRuntimeCatalog,
 };
@@ -49,6 +52,9 @@ export type GuidAssistantSelectionResult = {
     value: React.SetStateAction<string>,
     options?: { persistPreference?: boolean }
   ) => void;
+  selectedPreset: string;
+  setSelectedPreset: (preset: React.SetStateAction<string>, options?: { persistPreference?: boolean }) => void;
+  currentAgentPresetOptions: AgentModeOption[];
 };
 
 export function resolveInitialAssistantModel(models: string[]): string | null {
@@ -125,6 +131,7 @@ export const useGuidAssistantSelection = ({
   const [selectedMode, _setSelectedMode] = useState<string>('default');
   const [selectedAcpModel, _setSelectedAcpModel] = useState<string | null>(null);
   const [selectedThoughtLevelValue, _setSelectedThoughtLevelValue] = useState<string>('');
+  const [selectedPreset, _setSelectedPreset] = useState<string>('standard');
   const { assistants } = useCustomAgentsLoader();
   const managedAgentRuntimeCatalog = useManagedAgentRuntimeCatalog();
 
@@ -153,6 +160,16 @@ export const useGuidAssistantSelection = ({
       _setSelectedThoughtLevelValue((prev) => {
         const nextValue = typeof value === 'function' ? value(prev) : value;
         return nextValue;
+      });
+    },
+    []
+  );
+
+  const setSelectedPreset = useCallback(
+    (preset: React.SetStateAction<string>, _options?: { persistPreference?: boolean }) => {
+      _setSelectedPreset((prev) => {
+        const nextPreset = typeof preset === 'function' ? preset(prev) : preset;
+        return nextPreset;
       });
     },
     []
@@ -323,6 +340,22 @@ export const useGuidAssistantSelection = ({
     });
   }, [selectedAgentRuntimeThoughtLevelOption, selectedAssistantId]);
 
+  const currentAgentPresetOptions = useMemo(() => {
+    if (!isDeepseekHarnessBackend(selectedAssistantBackend)) return [];
+    const fromRuntime = buildAgentRuntimePresetOptions(selectedManagedAgentRuntimeCatalog);
+    return fromRuntime.length > 0 ? fromRuntime : DSH_AGENT_PRESET_OPTIONS;
+  }, [selectedAssistantBackend, selectedManagedAgentRuntimeCatalog]);
+
+  useEffect(() => {
+    const fallbackPreset = currentAgentPresetOptions[0]?.value ?? 'standard';
+    _setSelectedPreset((previous) => {
+      if (previous && currentAgentPresetOptions.some((option) => option.value === previous)) {
+        return previous;
+      }
+      return fallbackPreset;
+    });
+  }, [currentAgentPresetOptions, selectedAssistantId]);
+
   const currentAcpCachedModelInfo = useMemo(() => {
     if (selectedAgentRuntimeModelInfo) {
       return selectedAgentRuntimeModelInfo;
@@ -351,5 +384,8 @@ export const useGuidAssistantSelection = ({
     currentThoughtLevelOption,
     selectedThoughtLevelValue,
     setSelectedThoughtLevelValue,
+    selectedPreset,
+    setSelectedPreset,
+    currentAgentPresetOptions,
   };
 };

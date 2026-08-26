@@ -241,6 +241,22 @@ export function buildAgentRuntimeThoughtLevelOption(
   ]);
 }
 
+/** DeepSeek Harness agent presets advertised via ACP `config_options` (includes custom presets). */
+export function buildAgentRuntimePresetOptions(
+  agent: AgentRuntimeCatalog | null | undefined
+): AgentModeOption[] {
+  if (!agent) return [];
+  const derived = buildSelectOptionFromConfigOptions(normalizeConfigOptions(agent.config_options), 'agent_preset', [
+    'agent_preset',
+  ]);
+  if (!derived || derived.options.length === 0) return [];
+  return derived.options.map((option) => ({
+    value: option.value,
+    label: option.label,
+    description: option.description,
+  }));
+}
+
 export function buildAgentRuntimeSlashCommands(agent: AgentRuntimeCatalog | null | undefined): SlashCommandItem[] {
   if (!agent) return [];
 

@@ -682,7 +682,9 @@ const handleAppReady = async (): Promise<void> => {
   const mark = (label: string) => console.log(`[AionUi:ready] ${label} +${Math.round(performance.now() - t0)}ms`);
   mark('start');
 
-  if (!app.isPackaged) {
+  // Skip when AIONUI_SKIP_REACT_DEVTOOLS=1 — Chrome Web Store download can hang
+  // indefinitely offline / behind slow networks and blocks aioncore startup.
+  if (!app.isPackaged && process.env.AIONUI_SKIP_REACT_DEVTOOLS !== '1') {
     try {
       const { default: installExtension, REACT_DEVELOPER_TOOLS } = await import('electron-devtools-installer');
       await installExtension(REACT_DEVELOPER_TOOLS);
@@ -690,6 +692,8 @@ const handleAppReady = async (): Promise<void> => {
     } catch (e) {
       console.warn('[DevTools] Failed to install React DevTools:', e);
     }
+  } else if (!app.isPackaged) {
+    console.log('[DevTools] Skipped (AIONUI_SKIP_REACT_DEVTOOLS=1)');
   }
 
   // CLI mode: print app version and exit immediately (used by CI smoke tests)

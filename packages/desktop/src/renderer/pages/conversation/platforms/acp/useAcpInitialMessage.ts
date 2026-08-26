@@ -12,6 +12,8 @@ import { emitter } from '@/renderer/utils/emitter';
 import { type ChatFileRef, isChatFileRef, uploadFileRef } from '@/common/types/chatFile';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getConversationOrNull } from '../../utils/conversationCache';
+import { ensureConversationRuntime } from '../../utils/ensureConversationRuntime';
 import { getConversationRuntimeWorkspaceErrorMessage } from '../../utils/conversationCreateError';
 import type { ConversationRuntimeSendFailure } from '../../runtime/conversationRuntimeViewStore';
 import { classifyConversationBusyError } from '../conversationBusyError';
@@ -28,6 +30,32 @@ type UseAcpInitialMessageParams = {
   checkAndUpdateTitle: (conversation_id: string, input: string) => void;
   addOrUpdateMessage: (message: TMessage, prepend?: boolean) => void;
 };
+
+/**
+ * Apply Guid-selected DeepSeek Harness preset before the first prompt.
+ * Guid stores `extra.agent_preset` then auto-sends; without this, session/prompt
+ * races ahead of setConfigOption and the first turn runs on `standard`.
+ */
+async function applyGuidAgentPreset(conversation_id: string): Promise<void> {
+  const conversation = await getConversationOrNull(conversation_id);
+  const requested = (conversation?.extra as { agent_preset?: string } | undefined)?.agent_preset?.trim();
+  if (!requested) return;
+
+  const runtime = await ensureConversationRuntime(conversation_id);
+  const option = runtime.config_options?.find(
+    (candidate) => candidate.id === 'agent_preset' || candidate.category === 'agent_preset'
+  );
+  if (!option) return;
+  if (option.current_value === requested) return;
+  const allowed = option.options?.some((choice) => choice.value === requested);
+  if (!allowed) return;
+
+  await ipcBridge.acpConversation.setConfigOption.invoke({
+    conversation_id,
+    option_id: option.id,
+    value: requested,
+  });
+}
 
 /**
  * Side-effect-only hook that checks sessionStorage for an initial message
@@ -69,6 +97,13 @@ export const useAcpInitialMessage = ({
               .map((f: unknown) => (typeof f === 'string' ? uploadFileRef(f) : f))
               .filter(isChatFileRef)
           : [];
+
+        try {
+          await applyGuidAgentPreset(conversation_id);
+        } catch (error) {
+          // Soft-fail: still send so Guid is not blocked; first turn may use default preset.
+          console.warn('[useAcpInitialMessage] Failed to apply Guid agent preset before send:', error);
+        }
 
         markSendStarted?.();
         setAiProcessing(true);

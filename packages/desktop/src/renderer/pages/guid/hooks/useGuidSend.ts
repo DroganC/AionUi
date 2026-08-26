@@ -16,6 +16,7 @@ import { type TFunction } from 'i18next';
 import type { NavigateFunction } from 'react-router-dom';
 import { mutate as swrMutate } from 'swr';
 import { getConversationCreateErrorMessage } from '@/renderer/pages/conversation/utils/conversationCreateError';
+import { isDeepseekHarnessBackend } from '@/renderer/utils/model/dshAgentPresets';
 
 export type GuidSendDeps = {
   // Input state
@@ -32,6 +33,7 @@ export type GuidSendDeps = {
   selectedAssistantId: string | null;
   selectedAssistantBackend: string;
   selectedMode: string;
+  selectedPreset?: string;
   selectedAcpModel: string | null;
   selectedThoughtLevelValue?: string;
   current_model: TProviderWithModel | undefined;
@@ -79,6 +81,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
     selectedAssistantId,
     selectedAssistantBackend,
     selectedMode,
+    selectedPreset,
     selectedAcpModel,
     selectedThoughtLevelValue,
     current_model,
@@ -245,6 +248,9 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
           selected_mcp_server_ids: selectedUserMcpServerIdsToSend,
           selected_session_mcp_servers:
             selectedMcpServerIds !== undefined ? selectedSessionMcpServers : selectedSessionMcpServersToSend,
+          ...(isDeepseekHarnessBackend(assistantBackend) && selectedPreset
+            ? { agent_preset: selectedPreset }
+            : {}),
         },
       });
       if (!conversation || !conversation.id) {
@@ -288,6 +294,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
     selectedAssistantId,
     selectedAssistantBackend,
     selectedMode,
+    selectedPreset,
     selectedAcpModel,
     selectedThoughtLevelValue,
     current_model,

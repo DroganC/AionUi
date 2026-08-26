@@ -11,6 +11,7 @@ import type { ManagedAgent } from '@/renderer/utils/model/agentTypes';
 import {
   buildAgentRuntimeModeState,
   buildAgentRuntimeModelInfo,
+  buildAgentRuntimePresetOptions,
   buildAgentRuntimeSlashCommands,
   buildAssistantModelInfo,
   resolveInitialAssistantModel,
@@ -733,5 +734,29 @@ describe('assistant model helpers', () => {
   it('does not synthesize Codex models when the assistant catalog has none', () => {
     expect(buildAssistantModelInfo([])).toBeNull();
     expect(resolveInitialAssistantModel([])).toBeNull();
+  });
+
+  it('reads custom agent presets from config_options catalog', () => {
+    const agent = {
+      config_options: {
+        config_options: [
+          {
+            id: 'agent_preset',
+            category: 'agent_preset',
+            type: 'select',
+            currentValue: 'weekly-report',
+            options: [
+              { value: 'standard', name: '标准模式' },
+              { value: 'weekly-report', name: '周报助手', description: 'Weekly report helper' },
+            ],
+          },
+        ],
+      },
+    };
+
+    expect(buildAgentRuntimePresetOptions(agent)).toEqual([
+      { value: 'standard', label: '标准模式', description: undefined },
+      { value: 'weekly-report', label: '周报助手', description: 'Weekly report helper' },
+    ]);
   });
 });

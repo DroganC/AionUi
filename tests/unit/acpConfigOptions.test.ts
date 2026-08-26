@@ -94,4 +94,46 @@ describe('ACP config option derivation', () => {
 
     expect(classifyConfigSetError(error)).toBe('config_update_in_progress');
   });
+
+  it('preserves option-level description so preset lock can be detected', () => {
+    const withLock: AcpConfigOptionDto[] = [
+      {
+        id: 'agent_preset',
+        category: 'agent_preset',
+        option_type: 'select',
+        description: 'locked',
+        current_value: 'standard',
+        options: [{ value: 'standard', name: 'Standard' }],
+      },
+    ];
+
+    const preset = deriveSelectOption(withLock, 'agent_preset', ['agent_preset']);
+
+    expect(preset?.description).toBe('locked');
+    expect(preset?.currentValue).toBe('standard');
+  });
+
+  it('classifies preset lock rejections from the DeepSeek Harness bridge', () => {
+    const afterFirst = new BackendHttpError({
+      method: 'PUT',
+      path: '/api/conversations/conv-1/config-options/agent_preset',
+      status: 400,
+      body: {
+        success: false,
+        error: 'Invalid params: agent preset cannot change after the first prompt',
+      },
+    });
+    const inflight = new BackendHttpError({
+      method: 'PUT',
+      path: '/api/conversations/conv-1/config-options/agent_preset',
+      status: 400,
+      body: {
+        success: false,
+        error: 'Invalid params: agent preset cannot change while a prompt is in flight',
+      },
+    });
+
+    expect(classifyConfigSetError(afterFirst)).toBe('preset_locked');
+    expect(classifyConfigSetError(inflight)).toBe('preset_locked');
+  });
 });

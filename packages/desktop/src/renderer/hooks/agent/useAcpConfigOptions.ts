@@ -30,6 +30,8 @@ export type AcpDerivedOption = {
   id: string;
   category: string;
   currentValue: string | null;
+  /** Option-level description from ACP (e.g. DeepSeek Harness uses `'locked'`). */
+  description?: string | null;
   options: AcpDerivedSelectOption[];
 };
 
@@ -40,6 +42,7 @@ export type AcpConfigSetErrorKind =
   | 'confirmation_timeout'
   | 'config_update_in_progress'
   | 'config_not_observed'
+  | 'preset_locked'
   | 'unknown';
 
 const optionLabel = (option: AcpConfigSelectOptionDto): string => option.name || option.label || option.value;
@@ -72,6 +75,7 @@ export function deriveSelectOption(
     id: option.id,
     category,
     currentValue: getOptionCurrentValue(option),
+    description: option.description,
     options: option.options.map((choice) => ({
       value: choice.value,
       label: optionLabel(choice),
@@ -90,7 +94,20 @@ export function hasObservedValue(
   return getOptionCurrentValue(option) === requestedValue;
 }
 
+function backendErrorText(error: unknown): string {
+  if (isBackendHttpError(error)) return error.backendMessage || error.message;
+  if (error instanceof Error) return error.message;
+  return String(error);
+}
+
 export function classifyConfigSetError(error: unknown): AcpConfigSetErrorKind {
+  const text = backendErrorText(error);
+  if (
+    text.includes('agent preset cannot change after the first prompt') ||
+    text.includes('agent preset cannot change while a prompt is in flight')
+  ) {
+    return 'preset_locked';
+  }
   if (error instanceof Error) {
     if (error.message.includes('command_ack')) return 'command_ack';
     if (error.message.includes('config_update_in_progress')) return 'config_update_in_progress';
@@ -435,6 +452,7 @@ export function useAcpConfigOptions({
     pendingValues,
     mode: deriveSelectOption(configOptions, 'mode', ['mode']),
     model: deriveSelectOption(configOptions, 'model', ['model']),
+    agentPreset: deriveSelectOption(configOptions, 'agent_preset', ['agent_preset']),
     thoughtLevel: deriveSelectOption(configOptions, 'thought_level', ['thought_level', 'reasoning_effort']),
     reload,
     setConfigOption,

@@ -55,5 +55,13 @@
     "failed": "代理重连失败",
     "initializingTooltip": "代理正在初始化，请稍后再重连",
     "processingTooltip": "请等当前回复结束后再重连"
+  },
+  "preset": {
+    "label": "Preset",
+    "switchSuccess": "Agent 预设已更新",
+    "switchFailed": "Preset 切换失败：{{detail}}",
+    "locked": "正在回复中，请等当前回合结束后再切换 Preset",
+    "lockedError": "正在回复中，请等当前回合结束后再切换 Preset",
+    "runtimePending": "正在加载 Preset 列表…"
   }
 }

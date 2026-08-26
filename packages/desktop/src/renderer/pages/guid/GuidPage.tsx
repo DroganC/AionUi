@@ -260,6 +260,7 @@ const GuidPage: React.FC = () => {
     selectedAssistantId: agentSelection.selectedAssistantId,
     selectedAssistantBackend: agentSelection.selectedAssistantBackend,
     selectedMode: agentSelection.selectedMode,
+    selectedPreset: agentSelection.selectedPreset,
     selectedAcpModel: agentSelection.selectedAcpModel,
     selectedThoughtLevelValue: agentSelection.selectedThoughtLevelValue,
     current_model: modelSelection.current_model,
@@ -475,6 +476,12 @@ const GuidPage: React.FC = () => {
     selectedAssistantDetail,
   ]);
 
+  const setGuidSelectedPreset = useCallback(
+    (preset: React.SetStateAction<string>) => {
+      agentSelection.setSelectedPreset(preset, { persistPreference: !hasSelectedAssistant });
+    },
+    [agentSelection, hasSelectedAssistant]
+  );
   const setGuidSelectedMode = useCallback(
     (mode: React.SetStateAction<string>) => {
       agentSelection.setSelectedMode(mode, { persistPreference: !hasSelectedAssistant });
@@ -631,6 +638,10 @@ const GuidPage: React.FC = () => {
       selectedMode={agentSelection.selectedMode}
       dynamicModes={agentSelection.currentAgentModeOptions}
       onModeSelect={setGuidSelectedMode}
+      selectedPreset={agentSelection.selectedPreset}
+      presetOptions={agentSelection.currentAgentPresetOptions}
+      onPresetSelect={setGuidSelectedPreset}
+      showPresetSwitch={agentSelection.currentAgentPresetOptions.length > 0}
       allSkills={allSkills}
       disabledBuiltinSkills={guidDisabledBuiltinSkills ?? []}
       enabledSkills={guidEnabledSkills ?? []}

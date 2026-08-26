@@ -7,6 +7,7 @@
 import { ipcBridge } from '@/common';
 import type { IMcpServer, IProvider, TProviderWithModel } from '@/common/config/storage';
 import AgentModeSelector from '@/renderer/components/agent/AgentModeSelector';
+import AgentPresetSelector from '@/renderer/components/agent/AgentPresetSelector';
 import { DROPDOWN_SEARCH_THRESHOLD } from '@/renderer/components/agent/runtimeSelectorOptions';
 import AionInlineSearchInput from '@/renderer/components/base/AionInlineSearchInput';
 import MobileActionSheet from '@/renderer/components/chat/MobileActionSheet';
@@ -29,6 +30,7 @@ import {
   FolderOpen,
   FolderUpload,
   Lightning,
+  Layers,
   Paperclip,
   Plus,
   Shield,
@@ -100,6 +102,10 @@ type GuidActionRowProps = {
   selectedMode: string;
   dynamicModes?: AgentModeOption[];
   onModeSelect: (mode: string) => void;
+  selectedPreset?: string;
+  presetOptions?: AgentModeOption[];
+  onPresetSelect?: (preset: string) => void;
+  showPresetSwitch?: boolean;
 
   // Skills management
   allSkills: Array<{ name: string; description: string; isAuto: boolean }>;
@@ -135,6 +141,10 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
   selectedMode,
   dynamicModes = [],
   onModeSelect,
+  selectedPreset = 'standard',
+  presetOptions = [],
+  onPresetSelect,
+  showPresetSwitch = false,
   allSkills,
   disabledBuiltinSkills,
   enabledSkills,
@@ -164,7 +174,8 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
     }
   }, []);
   const showModeSwitch = dynamicModes.length > 0;
-  const configOptionCount = (modelSelectorNode ? 1 : 0) + (showModeSwitch ? 1 : 0);
+  const configOptionCount =
+    (modelSelectorNode ? 1 : 0) + (showPresetSwitch ? 1 : 0) + (showModeSwitch ? 1 : 0);
 
   // Browser file picker ref (WebUI only)
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -291,6 +302,27 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
             active: o.value === currentValue,
           })),
           onSelect: (value) => onThoughtLevelSelect(value),
+        },
+      });
+    }
+
+    // Agent preset (DeepSeek Harness).
+    if (showPresetSwitch && presetOptions.length > 0 && onPresetSelect) {
+      const presetMenuOptions: MobileActionSheetOption[] = presetOptions.map((preset) => ({
+        key: preset.value,
+        label: preset.label,
+        description: preset.description,
+        active: preset.value === selectedPreset,
+      }));
+      entries.push({
+        key: 'agent-preset',
+        icon: <Layers theme='outline' size='16' />,
+        label: t('agent.preset.label', { defaultValue: 'Preset' }),
+        meta: presetMenuOptions.find((option) => option.active)?.label,
+        submenu: {
+          title: t('agent.preset.label', { defaultValue: 'Preset' }),
+          options: presetMenuOptions,
+          onSelect: onPresetSelect,
         },
       });
     }
@@ -634,6 +666,17 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
         {!isMobile && configOptionCount > 0 && (
           <div className={styles.actionConfigGroup} data-mobile={isMobile ? 'true' : undefined}>
             {modelSelectorNode}
+
+            {showPresetSwitch && presetOptions.length > 0 && onPresetSelect && (
+              <AgentPresetSelector
+                compact
+                initialPreset={selectedPreset}
+                onPresetSelect={onPresetSelect}
+                dynamicPresets={presetOptions}
+                compactLeadingIcon={<Layers theme='outline' size='14' fill={iconColors.secondary} />}
+                compactLabelPrefix={t('agent.preset.label', { defaultValue: 'Preset' })}
+              />
+            )}
 
             {showModeSwitch && (
               <AgentModeSelector
