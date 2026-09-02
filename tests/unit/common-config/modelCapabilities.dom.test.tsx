@@ -402,13 +402,15 @@ describe('model capability selectors', () => {
     fireEvent.change(screen.getByTestId('api-mode-select'), { target: { value: 'chat_completions' } });
     fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
 
-    expect(mocks.onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        model_settings: {
-          'gpt-4o': { image_input: 'unsupported', openai_api_mode: 'chat_completions' },
-        },
-      })
-    );
+    await waitFor(() => {
+      expect(mocks.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          model_settings: {
+            'gpt-4o': { image_input: 'unsupported', openai_api_mode: 'chat_completions' },
+          },
+        })
+      );
+    });
   });
 
   it('does not render an API mode dropdown for a non-OpenAI provider', async () => {
@@ -428,7 +430,9 @@ describe('model capability selectors', () => {
     expect(screen.queryByTestId('api-mode-select')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
-    expect(mocks.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ model_settings: {} }));
+    await waitFor(() => {
+      expect(mocks.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ model_settings: {} }));
+    });
   });
 
   it('does not submit when provider data is unavailable', () => {
@@ -460,7 +464,9 @@ describe('model capability selectors', () => {
     fireEvent.change(modelSelect);
     fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
 
-    expect(mocks.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ models: ['gpt-4o', 'gpt-5.6-sol'] }));
+    await waitFor(() => {
+      expect(mocks.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ models: ['gpt-4o', 'gpt-5.6-sol'] }));
+    });
     expect(mocks.onSubmit.mock.calls[0][0]).not.toHaveProperty('model_protocols');
   });
 
@@ -488,19 +494,21 @@ describe('model capability selectors', () => {
     fireEvent.change(screen.getByTestId('api-mode-select'), { target: { value: 'responses' } });
     fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
 
-    expect(mocks.onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        model_protocols: {
-          'claude-sonnet-4': 'openai',
-          'gpt-5.6-sol': 'openai',
-        },
-        model_settings: {
-          'claude-sonnet-4': { image_input: 'supported', openai_api_mode: 'responses' },
-          'gpt-5.6-sol': { image_input: 'supported', openai_api_mode: 'responses' },
-        },
-        models: ['gpt-4o', 'gpt-5.6-sol', 'claude-sonnet-4'],
-      })
-    );
+    await waitFor(() => {
+      expect(mocks.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          model_protocols: {
+            'claude-sonnet-4': 'openai',
+            'gpt-5.6-sol': 'openai',
+          },
+          model_settings: {
+            'claude-sonnet-4': { image_input: 'supported', openai_api_mode: 'responses' },
+            'gpt-5.6-sol': { image_input: 'supported', openai_api_mode: 'responses' },
+          },
+          models: ['gpt-4o', 'gpt-5.6-sol', 'claude-sonnet-4'],
+        })
+      );
+    });
   });
 
   it('shows dropdowns for the new OpenAI-compatible provider form', async () => {

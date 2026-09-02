@@ -97,10 +97,10 @@ test.describe('Team Delete', () => {
 
     await deleteTeamBySiderMenu(page, teamName);
 
-    // Wait for the confirm dialog to close. Scope to `.arco-modal-simple` because
-    // Modal.confirm renders with the `simple` modifier — this avoids matching a lingering
+    // Wait for the confirm dialog to close. Scope to `.aionui-modal-confirm` because
+    // AionModal.confirm sets that wrap class — this avoids matching a lingering
     // TeamCreateModal DOM node (still in the tree with `zoomModal-exit-done` class).
-    await expect(page.locator('.arco-modal-simple')).toBeHidden({ timeout: 8_000 });
+    await expect(page.locator('.aionui-modal-confirm')).toBeHidden({ timeout: 8_000 });
 
     await page.screenshot({ path: 'tests/e2e/results/team-delete-05-sidebar-after.png' });
 

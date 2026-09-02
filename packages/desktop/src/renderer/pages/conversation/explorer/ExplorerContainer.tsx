@@ -16,7 +16,8 @@
  * reveal / explicit add-to-chat; see {@link SearchPanel}).
  */
 
-import { Button, Input, Message, Modal, Spin, Tooltip } from '@arco-design/web-react';
+import { Button, Input, Message, Spin, Tooltip } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import { FolderPlus } from '@icon-park/react';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -323,7 +324,7 @@ export const ExplorerContainer: React.FC<ExplorerContainerProps> = ({ projectId 
   };
 
   const handleDelete = (peId: string, rel: string, name: string): void => {
-    Modal.confirm({
+    AionModal.confirm({
       title: t('common.confirmDelete'),
       content: t('conversation.explorer.deleteConfirm', { name }),
       okText: t('common.delete'),
@@ -587,7 +588,7 @@ export const ExplorerContainer: React.FC<ExplorerContainerProps> = ({ projectId 
           <ScmPanel projectId={projectId} />
         </div>
       )}
-      <Modal
+      <AionModal variant="standard"
         title={nameDialog ? t(nameDialogTitleKey(nameDialog.mode)) : ''}
         visible={nameDialog !== null}
         onCancel={() => setNameDialog(null)}
@@ -595,6 +596,7 @@ export const ExplorerContainer: React.FC<ExplorerContainerProps> = ({ projectId 
         okText={t(nameDialog?.mode === 'rename' ? 'common.save' : 'common.create')}
         cancelText={t('common.cancel')}
         confirmLoading={nameSubmitting}
+        style={{ width: 400 }}
         autoFocus
         focusLock
       >
@@ -605,7 +607,7 @@ export const ExplorerContainer: React.FC<ExplorerContainerProps> = ({ projectId 
           onPressEnter={submitNameDialog}
           placeholder={t('conversation.explorer.namePlaceholder')}
         />
-      </Modal>
+      </AionModal>
     </div>
   );
 };

@@ -56,7 +56,8 @@ import { ThemeProvider } from './hooks/context/ThemeContext';
 import { PreviewProvider } from './pages/conversation/Preview/context/PreviewContext';
 
 // Arco Design
-import { ConfigProvider, Modal, Typography } from '@arco-design/web-react';
+import { ConfigProvider, Typography } from '@arco-design/web-react';
+import AionModal, { AionModalDialogHost } from '@/renderer/components/base/AionModal';
 // Configure Arco Design to use React 18's createRoot, fixing Message component's CopyReactDOM.render error
 import '@arco-design/web-react/es/_util/react-19-adapter';
 import '@arco-design/web-react/dist/css/arco.css';
@@ -231,7 +232,6 @@ function resolveRuntimeResourceLabel(event: IRuntimeStatusEvent, t: TFunction): 
 
 const RuntimeFailureDialogs: React.FC = () => {
   const { t } = useTranslation();
-  const [modal, modalContextHolder] = Modal.useModal();
 
   useEffect(() => {
     const reconciler = createRuntimeInstallationReconciler({
@@ -239,7 +239,6 @@ const RuntimeFailureDialogs: React.FC = () => {
         const resource = resolveRuntimeResourceLabel(event, t);
         const description = getRuntimeComponentInstallationDescription(t, resource);
         const controller = showInstallationIntegrityModal(
-          modal,
           t,
           description,
           buildRuntimeInstallationDiagnostics(event, description)
@@ -264,7 +263,7 @@ const RuntimeFailureDialogs: React.FC = () => {
         return;
       }
       const resource = resolveRuntimeResourceLabel(event, t);
-      modal.error({
+      AionModal.error({
         title: t('common.error'),
         content: <InstallationIntegrityContent description={t('settings.runtimeStatus.failedUnknown', { resource })} />,
         okText: t('common.confirm'),
@@ -282,9 +281,9 @@ const RuntimeFailureDialogs: React.FC = () => {
       reconciler.flushPending();
       reconciler.dispose();
     };
-  }, [modal, t]);
+  }, [t]);
 
-  return <>{modalContextHolder}</>;
+  return null;
 };
 
 // Global SWR default: do NOT revalidate every query on window focus. Focus
@@ -318,6 +317,7 @@ const AppProviders: React.FC<PropsWithChildren> = ({ children }) =>
               null,
               React.createElement(RuntimeFailureDialogs, null),
               React.createElement(GpuAutoDisableNotice, null),
+              React.createElement(AionModalDialogHost, null),
               children
             )
           )
@@ -457,31 +457,32 @@ const BackendStartupFailureDialog: React.FC<{ failure: BackendStartupFailureInfo
   if (isPackageArchitectureMismatch) {
     return (
       <div className='min-h-screen bg-bg-1'>
-        <Modal
+        <AionModal
+          variant='standard'
           visible
-          closable={false}
+          showCustomClose={false}
           maskClosable={false}
           title={t('common.backendStartup.packageArchitectureMismatch.title')}
           {...getDownloadLatestModalActionProps(t)}
         >
           <InstallationIntegrityContent description={description} />
-        </Modal>
+        </AionModal>
       </div>
     );
   }
 
   return (
     <div className='min-h-screen bg-bg-1'>
-      <Modal visible closable={false} maskClosable={false} footer={null} title={title}>
+      <AionModal variant='standard' visible showCustomClose={false} maskClosable={false} footer={null} title={title}>
         <div className='text-t-1'>
           <Typography.Paragraph className='mb-0 text-t-secondary'>{description}</Typography.Paragraph>
           {requiredVersions ? (
-            <Typography.Paragraph className='mt-12px mb-0 text-12px text-t-tertiary'>
+            <Typography.Paragraph className='mt-12px mb-0 text-t-tertiary'>
               {t('common.backendStartup.incompatibleRuntime.requiredVersions', { versions: requiredVersions })}
             </Typography.Paragraph>
           ) : null}
         </div>
-      </Modal>
+      </AionModal>
     </div>
   );
 };

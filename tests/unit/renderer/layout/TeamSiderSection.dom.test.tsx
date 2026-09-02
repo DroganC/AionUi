@@ -73,6 +73,9 @@ vi.mock('@renderer/pages/team/components/TeamCreateModal', () => ({ default: () 
 vi.mock('@renderer/utils/ui/siderTooltip', () => ({ cleanupSiderTooltips: vi.fn() }));
 vi.mock('@renderer/utils/ui/focus', () => ({ blurActiveElement: vi.fn() }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('@/renderer/hooks/context/ThemeContext', () => ({
+  useThemeContext: () => ({ fontScale: 1 }),
+}));
 vi.mock('react-router-dom', () => ({ useNavigate: () => fixtures.navigate }));
 vi.mock('swr', () => ({ useSWRConfig: () => ({ mutate: fixtures.globalMutate }) }));
 vi.mock('@/common', () => ({
@@ -92,6 +95,7 @@ vi.mock('@arco-design/web-react', async () => {
     Input: () => null,
     Message: { success: vi.fn(), error: vi.fn() },
     Modal,
+    Button: ({ children }: { children?: React.ReactNode }) => ReactModule.createElement('button', null, children),
     Spin: ({ size }: { size?: number }) =>
       ReactModule.createElement('span', { 'data-testid': 'spin', 'data-size': String(size) }),
     Tooltip: ({ children }: { children?: React.ReactNode }) =>
@@ -113,6 +117,7 @@ vi.mock('@icon-park/react', async () => {
     Plus: icon('Plus'),
     Pushpin: icon('Pushpin'),
     Right: icon('Right'),
+    Close: icon('Close'),
   };
 });
 

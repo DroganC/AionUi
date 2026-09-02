@@ -1,4 +1,5 @@
-import { Button, Dropdown, Menu, Message, Modal, Spin, Tooltip } from '@arco-design/web-react';
+import { Button, Dropdown, Menu, Message, Spin, Tooltip } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import { FullScreen, Left, MoreOne, OffScreen, Peoples, Right } from '@icon-park/react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -247,7 +248,7 @@ const TeamAgentActions: React.FC<{
 
   const confirmReconnect = useCallback(() => {
     if (reconnectDisabled || restarting || resetting) return;
-    Modal.confirm({
+    AionModal.confirm({
       title: t('agent.runtimeRestart.tooltip'),
       content: t('agent.runtimeRestart.confirmContent'),
       okText: t('common.confirm'),
@@ -265,7 +266,7 @@ const TeamAgentActions: React.FC<{
 
   const confirmContextReset = useCallback(() => {
     if (contextResetDisabled || restarting || resetting) return;
-    Modal.confirm({
+    AionModal.confirm({
       title: t('team.agentActions.contextReset.confirmTitle', { memberName: assistant.assistant_name }),
       content: t('team.agentActions.contextReset.confirmContent'),
       okText: t('team.agentActions.contextReset.confirm'),
@@ -980,7 +981,7 @@ const TeamPage: React.FC<Props> = ({ team }) => {
       // 移除成员一律二次确认；成员正在工作中时用更强的措辞提示会打断其工作。
       const status = statusMap.get(slot_id)?.status;
       const isActive = status === 'active';
-      Modal.confirm({
+      AionModal.confirm({
         title: t('team.removeAgent.confirmTitle', { defaultValue: 'Remove team member' }),
         content: isActive
           ? t('team.removeAgent.confirmContentActive', {

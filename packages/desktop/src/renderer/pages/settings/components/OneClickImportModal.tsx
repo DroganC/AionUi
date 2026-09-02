@@ -1,6 +1,6 @@
 import type { IMcpServer, IMcpTool } from '@/common/config/storage';
 import { mcpService } from '@/common/adapter/ipcBridge';
-import { Button, Select, Spin, Tag, Tooltip } from '@arco-design/web-react';
+import { Button, Message, Select, Spin, Tag, Tooltip } from '@arco-design/web-react';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check } from '@icon-park/react';
@@ -170,13 +170,20 @@ const OneClickImportModal: React.FC<OneClickImportModalProps> = ({
   const handleNextStep = async () => {
     if (currentStep === 1) {
       // 步骤1 -> 步骤2: 选择Agent后，进入获取MCP阶段
-      if (!selectedAgent) return;
+      if (!selectedAgent) {
+        Message.warning(t('settings.mcpStepSelectAgent'));
+        return;
+      }
       setCurrentStep(2);
       setImportedServers([]);
       await handleImportFromCLI();
     } else if (currentStep === 2) {
       // 步骤2 -> 步骤3: 执行导入，显示成功页面
       if (submittingImport) {
+        return;
+      }
+      if (importableFetchedServers.length === 0) {
+        Message.warning(t('settings.mcpNoServersToImport', { defaultValue: 'No MCP servers to import' }));
         return;
       }
 
@@ -375,8 +382,7 @@ const OneClickImportModal: React.FC<OneClickImportModalProps> = ({
           </Button>
           <Button
             type='primary'
-            onClick={handleNextStep}
-            disabled={!selectedAgent}
+            onClick={() => void handleNextStep()}
             className='min-w-120px'
             style={{ borderRadius: 8 }}
           >
@@ -391,9 +397,9 @@ const OneClickImportModal: React.FC<OneClickImportModalProps> = ({
           </Button>
           <Button
             type='primary'
-            onClick={handleNextStep}
+            onClick={() => void handleNextStep()}
             loading={submittingImport}
-            disabled={loadingImport || submittingImport || importableFetchedServers.length === 0}
+            disabled={loadingImport || submittingImport}
             className='min-w-120px'
             style={{ borderRadius: 8 }}
           >

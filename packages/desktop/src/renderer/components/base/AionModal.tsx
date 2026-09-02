@@ -54,8 +54,8 @@ export interface ModalFooterConfig {
   /** Footer 额外的样式 */
   style?: CSSProperties;
   /**
-   * 是否由组件统一渲染 footer 的上分隔线与标准内边距（内容↔按钮区）。
-   * 任务型弹窗迁移时显式传 true，并删除自身 footer 里手写的 border-t / padding。
+   * 是否由组件统一渲染 footer 的标准内边距（内容↔按钮区）。
+   * 任务型弹窗迁移时显式传 true，并删除自身 footer 里手写的 padding。
    * 默认 false —— 保持既有行为不变，便于逐个弹窗平滑迁移。
    */
   divider?: boolean;
@@ -85,7 +85,7 @@ export interface AionModalProps extends Omit<ModalProps, 'title' | 'footer'> {
 
   /**
    * 布局变体。'standard' 启用统一的任务型三段式布局：
-   * 标题区(自带标准内边距 + 下分隔线) / 内容区(标准内边距、超出滚动) / 按钮区(上分隔线 + 标准内边距)。
+   * 标题区(标准内边距) / 内容区(标准内边距、超出滚动) / 按钮区(标准内边距)。
    * 不传时保持既有行为（便于逐个弹窗平滑迁移）。
    */
   variant?: 'standard';
@@ -116,11 +116,11 @@ const TITLE_BASE_CLASS = 'text-18px font-500 text-t-primary m-0';
 const CLOSE_BUTTON_CLASS =
   'w-32px h-32px flex items-center justify-center rd-8px transition-colors duration-200 cursor-pointer border-0 bg-transparent p-0 hover:bg-2 focus:outline-none';
 const FOOTER_BASE_CLASS = 'flex-shrink-0 bg-transparent';
-/** 任务型弹窗 footer 的统一分隔线 + 内边距（内容↔按钮区）。 */
-const FOOTER_DIVIDER_CLASS = 'flex-shrink-0 border-t border-solid border-[var(--bg-3)] px-24px py-16px';
+/** 标准 footer 内边距（内容↔按钮区），不画分隔线。 */
+const FOOTER_PADDED_CLASS = 'flex-shrink-0 px-24px py-16px';
 
 // ===== standard 变体：统一三段式布局 =====
-/** 标题区：上 20 / 左右 24 / 下 16，底部一条贯穿全宽的分隔线。 */
+/** 标题区：上 20 / 左右 24 / 下 16，无分隔线。 */
 const STD_HEADER_CLASS = 'aionui-modal-std-header flex items-start justify-between gap-16px px-24px pt-20px pb-16px';
 const STD_TITLE_CLASS = 'text-18px font-600 leading-26px text-t-primary m-0';
 const STD_SUBTITLE_CLASS = 'text-13px leading-20px text-t-secondary m-0 mt-4px';
@@ -130,6 +130,10 @@ const STD_BODY_LAYOUT_CLASS = 'aionui-modal-std-body min-h-0 flex-1 overflow-y-a
 const STD_BODY_PADDING_CLASS = 'px-24px py-20px';
 const STD_CLOSE_BTN_CLASS =
   'shrink-0 w-32px h-32px flex items-center justify-center rd-8px transition-colors duration-200 cursor-pointer border-0 bg-transparent p-0 text-t-secondary hover:bg-fill-2 focus:outline-none';
+const STD_FOOTER_BTN_CLASS = 'px-20px min-w-80px';
+const STD_FOOTER_BTN_STYLE: CSSProperties = { borderRadius: 8 };
+/** Confirm-like standard dialogs share this width unless the caller sets `style.width` or `size`. */
+const STD_DEFAULT_WIDTH = 400;
 
 /**
  * 自定义模态框组件 / Custom modal component
@@ -191,7 +195,7 @@ const formatDimensionValue = (value?: string | number) => {
   return typeof value === 'number' ? `${value}px` : value;
 };
 
-const AionModal: React.FC<AionModalProps> = ({
+const AionModalComponent: React.FC<AionModalProps> = ({
   children,
   variant,
   size,
@@ -237,8 +241,10 @@ const AionModal: React.FC<AionModalProps> = ({
 
   // 处理尺寸缩放 / Handle size scaling
   const modalSize = size ? MODAL_SIZES[size] : undefined;
+  const hasExplicitWidth = style?.width !== undefined || Boolean(modalSize?.width);
   const baseStyle: CSSProperties = {
     ...modalSize,
+    ...(isStandard && !hasExplicitWidth ? { width: STD_DEFAULT_WIDTH } : {}),
     ...style,
   };
 
@@ -325,15 +331,21 @@ const AionModal: React.FC<AionModalProps> = ({
           <div className='flex justify-end gap-10px'>
             {/* 默认按钮提供统一圆角，文案可通过 cancelText/okText 覆盖 */}
             {/* Default buttons ship with rounded corners; text can be overridden via cancelText/okText */}
-            <Button onClick={onCancel} className='px-20px min-w-80px' style={{ borderRadius: 8 }}>
+            <Button
+              onClick={onCancel}
+              className={STD_FOOTER_BTN_CLASS}
+              style={STD_FOOTER_BTN_STYLE}
+              {...props.cancelButtonProps}
+            >
               {cancelLabel}
             </Button>
             <Button
               type='primary'
               onClick={props.onOk}
               loading={props.confirmLoading}
-              className='px-20px min-w-80px'
-              style={{ borderRadius: 8 }}
+              className={STD_FOOTER_BTN_CLASS}
+              style={STD_FOOTER_BTN_STYLE}
+              {...props.okButtonProps}
             >
               {okLabel}
             </Button>
@@ -349,7 +361,17 @@ const AionModal: React.FC<AionModalProps> = ({
       };
     }
     return footer as ModalFooterConfig;
-  }, [footer, onCancel, props.cancelText, props.okText, props.onOk, props.confirmLoading, t]);
+  }, [
+    footer,
+    onCancel,
+    props.cancelText,
+    props.okText,
+    props.onOk,
+    props.confirmLoading,
+    props.cancelButtonProps,
+    props.okButtonProps,
+    t,
+  ]);
 
   // 渲染 Header
   const renderHeader = () => {
@@ -367,7 +389,7 @@ const AionModal: React.FC<AionModalProps> = ({
       return null;
     }
 
-    // standard 变体：标题 + 可选副标题竖排，自带标准内边距与下分隔线
+    // standard 变体：标题 + 可选副标题竖排，自带标准内边距
     if (isStandard) {
       return (
         <div className={classNames(STD_HEADER_CLASS, headerConfig.className)} style={headerConfig.style}>
@@ -412,11 +434,11 @@ const AionModal: React.FC<AionModalProps> = ({
     }
 
     if (footerConfig.render) {
-      // standard 变体或显式 divider === true 时，组件统一渲染上分隔线 + 标准内边距（内容↔按钮区）；
+      // standard 变体或显式 divider === true 时，组件统一渲染标准内边距（内容↔按钮区）；
       // 默认（未显式开启）退回裸容器，保持既有行为，便于逐个弹窗平滑迁移。
-      const useDivider = isStandard || footerConfig.divider === true;
+      const usePaddedFooter = isStandard || footerConfig.divider === true;
       const footerClassName = classNames(
-        useDivider ? FOOTER_DIVIDER_CLASS : FOOTER_BASE_CLASS,
+        usePaddedFooter ? FOOTER_PADDED_CLASS : FOOTER_BASE_CLASS,
         isStandard && 'aionui-modal-std-footer',
         footerConfig.className
       );
@@ -463,6 +485,189 @@ const AionModal: React.FC<AionModalProps> = ({
   );
 };
 
-AionModal.displayName = 'AionModal';
+AionModalComponent.displayName = 'AionModal';
+
+type AionConfirmConfig = Parameters<typeof Modal.confirm>[0];
+type AionErrorConfig = Parameters<typeof Modal.error>[0];
+type AionDialogConfig = AionConfirmConfig | AionErrorConfig;
+
+type AionDialogHandle = {
+  close: () => void;
+  update: (config: Partial<AionDialogConfig>) => void;
+};
+
+type HostedDialog = {
+  id: number;
+  kind: 'confirm' | 'error';
+  config: AionDialogConfig;
+  visible: boolean;
+  loading: boolean;
+};
+
+let nextDialogId = 1;
+let setHostedDialogs: React.Dispatch<React.SetStateAction<HostedDialog[]>> | null = null;
+
+function withAionDialogClass<T extends { className?: string; simple?: boolean; wrapClassName?: string }>(
+  config: T
+): T {
+  return {
+    ...config,
+    simple: config.simple ?? false,
+    className: classNames('aionui-modal', config.className),
+    wrapClassName: classNames('aionui-modal-confirm', config.wrapClassName),
+  };
+}
+
+function openHostedDialog(kind: 'confirm' | 'error', config: AionDialogConfig): AionDialogHandle {
+  if (!setHostedDialogs) {
+    return kind === 'error' ? Modal.error(withAionDialogClass(config)) : Modal.confirm(withAionDialogClass(config));
+  }
+
+  const id = nextDialogId++;
+  setHostedDialogs((prev) => [...prev, { id, kind, config, visible: true, loading: false }]);
+
+  const close = () => {
+    setHostedDialogs?.((prev) => prev.map((item) => (item.id === id ? { ...item, visible: false } : item)));
+    window.setTimeout(() => {
+      setHostedDialogs?.((prev) => prev.filter((item) => item.id !== id));
+    }, 300);
+  };
+
+  return {
+    close,
+    update: (next) => {
+      setHostedDialogs?.((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, config: { ...item.config, ...next } } : item))
+      );
+    },
+  };
+}
+
+/**
+ * Renders imperative `AionModal.confirm` / `AionModal.error` with the same
+ * standard chrome as JSX dialogs. Mount once under Theme + i18n providers.
+ * Call sites that run before this host is mounted fall back to Arco.
+ */
+export function AionModalDialogHost() {
+  const [items, setItems] = React.useState<HostedDialog[]>([]);
+  // Register during render so same-tick `AionModal.confirm` from children
+  // (and tests) hits the hosted chrome instead of falling back to Arco.
+  setHostedDialogs = setItems;
+
+  React.useEffect(() => {
+    setHostedDialogs = setItems;
+    return () => {
+      if (setHostedDialogs === setItems) {
+        setHostedDialogs = null;
+      }
+    };
+  }, []);
+
+  return (
+    <>
+      {items.map((item) => (
+        <HostedAionDialog key={item.id} item={item} />
+      ))}
+    </>
+  );
+}
+
+const HostedAionDialog: React.FC<{ item: HostedDialog }> = ({ item }) => {
+  const { id, kind, config, visible, loading } = item;
+  const confirmConfig = config as AionConfirmConfig;
+  const hideCancel =
+    kind === 'error'
+      ? confirmConfig.footer == null && confirmConfig.hideCancel !== false
+      : Boolean(confirmConfig.hideCancel);
+
+  const close = () => {
+    setHostedDialogs?.((prev) => prev.map((entry) => (entry.id === id ? { ...entry, visible: false } : entry)));
+    window.setTimeout(() => {
+      setHostedDialogs?.((prev) => prev.filter((entry) => entry.id !== id));
+    }, 300);
+  };
+
+  const handleCancel = () => {
+    void confirmConfig.onCancel?.();
+    close();
+  };
+
+  const handleOk = async () => {
+    const result = confirmConfig.onOk?.();
+    if (result && typeof (result as Promise<unknown>).then === 'function') {
+      setHostedDialogs?.((prev) => prev.map((entry) => (entry.id === id ? { ...entry, loading: true } : entry)));
+      try {
+        await result;
+        close();
+      } catch {
+        setHostedDialogs?.((prev) => prev.map((entry) => (entry.id === id ? { ...entry, loading: false } : entry)));
+      }
+      return;
+    }
+    close();
+  };
+
+  const body =
+    typeof confirmConfig.content === 'string' ? (
+      <div className='text-14px leading-22px text-t-secondary'>{confirmConfig.content}</div>
+    ) : (
+      confirmConfig.content
+    );
+
+  return (
+    <AionModalComponent
+      variant='standard'
+      visible={visible}
+      title={confirmConfig.title}
+      showCustomClose={confirmConfig.closable !== false}
+      maskClosable={confirmConfig.maskClosable}
+      alignCenter={confirmConfig.alignCenter ?? true}
+      getPopupContainer={confirmConfig.getPopupContainer ?? (() => document.body)}
+      wrapClassName={classNames('aionui-modal-confirm', confirmConfig.wrapClassName)}
+      className={confirmConfig.className}
+      style={{ width: STD_DEFAULT_WIDTH, ...confirmConfig.style, borderRadius: 16 }}
+      okText={confirmConfig.okText}
+      cancelText={confirmConfig.cancelText}
+      okButtonProps={confirmConfig.okButtonProps}
+      cancelButtonProps={confirmConfig.cancelButtonProps}
+      confirmLoading={loading || confirmConfig.confirmLoading}
+      onOk={handleOk}
+      onCancel={handleCancel}
+      unmountOnExit
+      footer={
+        confirmConfig.footer ??
+        (hideCancel
+          ? {
+              render: () => (
+                <div className='flex justify-end gap-10px'>
+                  <Button
+                    type='primary'
+                    onClick={() => void handleOk()}
+                    loading={loading || confirmConfig.confirmLoading}
+                    className={STD_FOOTER_BTN_CLASS}
+                    style={STD_FOOTER_BTN_STYLE}
+                    {...confirmConfig.okButtonProps}
+                  >
+                    {confirmConfig.okText}
+                  </Button>
+                </div>
+              ),
+            }
+          : undefined)
+      }
+    >
+      {body}
+    </AionModalComponent>
+  );
+};
+
+const AionModal = Object.assign(AionModalComponent, {
+  confirm(config: AionConfirmConfig) {
+    return openHostedDialog('confirm', config);
+  },
+  error(config: AionErrorConfig) {
+    return openHostedDialog('error', config);
+  },
+});
 
 export default AionModal;

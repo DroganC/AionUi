@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Button, Input, Message } from '@arco-design/web-react';
+import { Button, Form, Input, Message } from '@arco-design/web-react';
 import type { RefInputType } from '@arco-design/web-react/es/Input/interface';
 import { Plus } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
@@ -38,6 +38,7 @@ const TeamCreateModal: React.FC<Props> = ({ visible, onClose, onCreated }) => {
   const layout = useLayoutContext();
   const isMobile = layout?.isMobile ?? false;
   const { assistants: allAssistants } = useTeamAssistantOptions(i18n?.language ?? 'en-US');
+  const [form] = Form.useForm();
   const [name, setName] = useState('');
   const [selectedMembers, setSelectedMembers] = useState<TeamMemberDraft[]>([]);
   const [leaderSelectionId, setLeaderSelectionId] = useState<string | undefined>(undefined);
@@ -53,6 +54,7 @@ const TeamCreateModal: React.FC<Props> = ({ visible, onClose, onCreated }) => {
   );
 
   const handleClose = () => {
+    form.resetFields();
     setName('');
     setSelectedMembers([]);
     setLeaderSelectionId(undefined);
@@ -79,9 +81,14 @@ const TeamCreateModal: React.FC<Props> = ({ visible, onClose, onCreated }) => {
   };
 
   const handleCreate = async () => {
-    if (!name.trim()) {
-      Message.warning(t('team.create.nameRequired', { defaultValue: 'Please enter a team name' }));
-      nameInputRef.current?.focus();
+    form.setFieldsValue({ name });
+    try {
+      await form.validate();
+    } catch {
+      return;
+    }
+    const teamName = String(form.getFieldValue('name') ?? name).trim();
+    if (!teamName) {
       return;
     }
     if (selectedMembers.length === 0) {
@@ -120,7 +127,7 @@ const TeamCreateModal: React.FC<Props> = ({ visible, onClose, onCreated }) => {
 
       const team = await ipcBridge.team.create.invoke({
         user_id,
-        name,
+        name: teamName,
         workspace,
         workspace_mode: 'shared',
         agents,
@@ -161,39 +168,49 @@ const TeamCreateModal: React.FC<Props> = ({ visible, onClose, onCreated }) => {
 
   // 团队名 + 工作空间：桌面端与窄屏端共用同一份字段（文案、testId、交互一致）。
   const teamFields = (
-    <div className='grid grid-cols-[76px_minmax(0,1fr)] items-center gap-x-14px gap-y-10px'>
-      <div className='text-14px font-600 leading-21px text-t-secondary'>
-        {t('team.create.nameLabel', { defaultValue: 'Team name' })}
-        <span className='ms-4px text-danger-6'>*</span>
-      </div>
-      <div>
-        <Input
-          ref={nameInputRef}
-          placeholder={t('team.create.namePlaceholder', { defaultValue: 'Team name' })}
-          value={name}
-          onChange={setName}
-          data-testid='team-create-name-input'
-          className='!h-38px !rounded-8px !text-13px'
-        />
-      </div>
+    <Form form={form} layout='horizontal' labelAlign='left' className='[&_.arco-form-item]:mb-0'>
+      <div className='grid grid-cols-[76px_minmax(0,1fr)] items-start gap-x-14px gap-y-10px'>
+        <Form.Item
+          field='name'
+          label={t('team.create.nameLabel', { defaultValue: 'Team name' })}
+          required
+          rules={[
+            {
+              required: true,
+              whitespace: true,
+              message: t('team.create.nameRequired', { defaultValue: 'Please enter a team name' }),
+            },
+          ]}
+          className='col-span-2 !mb-0 [&_.arco-form-label-item]:w-76px [&_.arco-form-label-item>label]:text-14px [&_.arco-form-label-item>label]:font-600 [&_.arco-form-label-item>label]:leading-21px [&_.arco-form-label-item>label]:text-t-secondary'
+        >
+          <Input
+            ref={nameInputRef}
+            placeholder={t('team.create.namePlaceholder', { defaultValue: 'Team name' })}
+            value={name}
+            onChange={setName}
+            data-testid='team-create-name-input'
+            className='!h-38px !rounded-8px !text-13px'
+          />
+        </Form.Item>
 
-      <div className='text-14px font-500 leading-21px text-t-secondary'>
-        {t('team.create.workspaceLabel', { defaultValue: 'Workspace' })}
+        <div className='text-14px font-500 leading-21px text-t-secondary pt-8px'>
+          {t('team.create.workspaceLabel', { defaultValue: 'Workspace' })}
+        </div>
+        <div>
+          <WorkspaceFolderSelect
+            value={workspace}
+            onChange={setWorkspace}
+            placeholder={t('team.create.selectFolder', { defaultValue: 'Select folder' })}
+            recentLabel={t('team.create.recentLabel', { defaultValue: 'Recent' })}
+            chooseDifferentLabel={t('team.create.chooseDifferentFolder', {
+              defaultValue: 'Choose a different folder',
+            })}
+            triggerTestId='team-create-workspace-trigger'
+            menuTestId='team-create-workspace-menu'
+          />
+        </div>
       </div>
-      <div>
-        <WorkspaceFolderSelect
-          value={workspace}
-          onChange={setWorkspace}
-          placeholder={t('team.create.selectFolder', { defaultValue: 'Select folder' })}
-          recentLabel={t('team.create.recentLabel', { defaultValue: 'Recent' })}
-          chooseDifferentLabel={t('team.create.chooseDifferentFolder', {
-            defaultValue: 'Choose a different folder',
-          })}
-          triggerTestId='team-create-workspace-trigger'
-          menuTestId='team-create-workspace-menu'
-        />
-      </div>
-    </div>
+    </Form>
   );
 
   // 桌面端：左右双栏，通栏竖分隔线（保持原样，宽屏不受窄屏改动影响）。
@@ -302,15 +319,15 @@ const TeamCreateModal: React.FC<Props> = ({ visible, onClose, onCreated }) => {
       footer={{
         render: () => (
           <div className='flex justify-end gap-10px'>
-            <Button onClick={handleClose} className='!h-38px min-w-84px !rounded-8px !px-18px !text-13px'>
+            <Button onClick={handleClose} className='px-20px min-w-80px' style={{ borderRadius: 8 }}>
               {t('common.cancel', { defaultValue: 'Cancel' })}
             </Button>
             <Button
               type='primary'
-              onClick={handleCreate}
+              onClick={() => void handleCreate()}
               loading={loading}
-              disabled={!name.trim() || selectedMembers.length === 0 || !hasOneLeader}
-              className='!h-38px min-w-100px !rounded-8px !px-18px !text-13px'
+              className='px-20px min-w-80px'
+              style={{ borderRadius: 8 }}
             >
               {t('team.create.confirm', { defaultValue: 'Confirm Create' })}
             </Button>

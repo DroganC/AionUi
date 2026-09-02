@@ -43,14 +43,15 @@ async function closeModal(page: import('@playwright/test').Page): Promise<void> 
 }
 
 test.describe('Team Name Validation', () => {
-  test('empty name keeps create button disabled', async ({ page }) => {
-    const { nameInput, createBtn } = await openCreateModal(page);
+  test('empty name keeps create button enabled and validates on submit', async ({ page }) => {
+    const { nameInput, createBtn, modal } = await openCreateModal(page);
 
     // Ensure the name input is truly empty
     await expect(nameInput).toHaveValue('');
 
-    // [assert] Create button must be disabled when name is empty
-    await expect(createBtn).toBeDisabled();
+    await expect(createBtn).toBeEnabled();
+    await createBtn.click();
+    await expect(modal.locator('.arco-form-item-status-error')).toBeVisible({ timeout: 5_000 });
 
     await page.screenshot({ path: 'tests/e2e/results/team-name-val-01.png' });
 

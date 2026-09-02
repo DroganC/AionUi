@@ -11,7 +11,7 @@ import { useCronJobsMap } from '@/renderer/pages/cron';
 import { restrictToVerticalAxis } from '@/renderer/utils/ui/dndModifiers';
 import { DndContext, closestCenter } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { Button, Dropdown, Empty, Input, Menu, Modal, Tooltip } from '@arco-design/web-react';
+import { Button, Dropdown, Empty, Form, Input, Menu, Tooltip } from '@arco-design/web-react';
 import { FolderClose, MoreOne, Plus, Right } from '@icon-park/react';
 import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo } from 'react';
@@ -40,6 +40,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
   const navigate = useNavigate();
   const layout = useLayoutContext();
   const isMobile = layout?.isMobile ?? false;
+  const [renameForm] = Form.useForm();
   const { getJobStatus, markAsRead, setActiveConversation } = useCronJobsMap();
 
   const {
@@ -138,6 +139,14 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
     clearManualUnread,
     isManualUnread,
   });
+
+  useEffect(() => {
+    if (renameModalVisible) {
+      renameForm.setFieldsValue({ name: renameModalName });
+    } else {
+      renameForm.resetFields();
+    }
+  }, [renameForm, renameModalVisible]);
 
   const { sensors, handleDragEnd, isDragEnabled } = useDragAndDrop({
     pinnedConversations,
@@ -263,28 +272,42 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
 
   return (
     <>
-      <Modal
+      <AionModal
+        variant='standard'
         title={t('conversation.history.renameTitle')}
         visible={renameModalVisible}
-        onOk={handleRenameConfirm}
+        onOk={async () => {
+          renameForm.setFieldsValue({ name: renameModalName });
+          try {
+            await renameForm.validate();
+          } catch {
+            return;
+          }
+          await handleRenameConfirm();
+        }}
         onCancel={handleRenameCancel}
         okText={t('conversation.history.saveName')}
         cancelText={t('conversation.history.cancelEdit')}
         confirmLoading={renameLoading}
-        okButtonProps={{ disabled: !renameModalName.trim() }}
-        style={{ borderRadius: '12px' }}
+        style={{ width: 400 }}
         alignCenter
         getPopupContainer={() => document.body}
       >
-        <Input
-          autoFocus
-          value={renameModalName}
-          onChange={setRenameModalName}
-          onPressEnter={handleRenameConfirm}
-          placeholder={t('conversation.history.renamePlaceholder')}
-          allowClear
-        />
-      </Modal>
+        <Form form={renameForm} layout='vertical' className='[&_.arco-form-item]:mb-0'>
+          <Form.Item field='name' required rules={[{ required: true, whitespace: true }]}>
+            <Input
+              autoFocus
+              value={renameModalName}
+              onChange={setRenameModalName}
+              onPressEnter={() => {
+                void renameForm.validate().then(() => handleRenameConfirm());
+              }}
+              placeholder={t('conversation.history.renamePlaceholder')}
+              allowClear
+            />
+          </Form.Item>
+        </Form>
+      </AionModal>
 
       {batchMode && !collapsed && (
         <div className='px-12px pb-8px pt-2px sticky top-0 z-20 bg-[var(--bg-2)]'>
@@ -314,64 +337,17 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
         </div>
       )}
 
-      {/* 归档项目确认弹窗 — 使用项目自家 AionModal + 圆角线框按钮（归档为非危险态，用主色） */}
+      {/* 归档项目确认弹窗 */}
       <AionModal
+        variant='standard'
         visible={archiveProjectTarget !== null}
-        style={{ width: '400px' }}
-        header={{
-          title: t('conversation.history.archiveProjectTitle'),
-          showClose: true,
-          style: { borderBottom: 'none' },
-        }}
+        style={{ width: 400 }}
+        title={t('conversation.history.archiveProjectTitle')}
         onCancel={handleArchiveProjectCancel}
-        footer={
-          <div className='flex justify-end gap-12px pt-16px'>
-            <button
-              type='button'
-              className='px-24px py-8px rounded-20px text-14px font-medium transition-all'
-              style={{
-                border: '1px solid var(--color-border-2)',
-                backgroundColor: 'var(--color-fill-2)',
-                color: 'var(--color-text-1)',
-                cursor: archiveProjectLoading ? 'not-allowed' : 'pointer',
-                opacity: archiveProjectLoading ? 0.55 : 1,
-              }}
-              onMouseEnter={(event) => {
-                if (!archiveProjectLoading) event.currentTarget.style.backgroundColor = 'var(--color-fill-3)';
-              }}
-              onMouseLeave={(event) => {
-                if (!archiveProjectLoading) event.currentTarget.style.backgroundColor = 'var(--color-fill-2)';
-              }}
-              onClick={handleArchiveProjectCancel}
-              disabled={archiveProjectLoading}
-            >
-              {t('common.cancel')}
-            </button>
-            <button
-              type='button'
-              className='px-24px py-8px rounded-20px text-14px font-medium transition-all'
-              style={{
-                border: '1px solid rgb(var(--primary-6))',
-                backgroundColor: 'transparent',
-                color: 'rgb(var(--primary-6))',
-                cursor: archiveProjectLoading ? 'not-allowed' : 'pointer',
-                opacity: archiveProjectLoading ? 0.55 : 1,
-              }}
-              onMouseEnter={(event) => {
-                if (!archiveProjectLoading) {
-                  event.currentTarget.style.backgroundColor = 'rgba(var(--primary-6), 0.08)';
-                }
-              }}
-              onMouseLeave={(event) => {
-                if (!archiveProjectLoading) event.currentTarget.style.backgroundColor = 'transparent';
-              }}
-              onClick={() => void handleArchiveProjectConfirm()}
-              disabled={archiveProjectLoading}
-            >
-              {archiveProjectLoading ? t('conversation.history.archiving') : t('conversation.history.archiveProject')}
-            </button>
-          </div>
-        }
+        onOk={() => void handleArchiveProjectConfirm()}
+        confirmLoading={archiveProjectLoading}
+        okText={archiveProjectLoading ? t('conversation.history.archiving') : t('conversation.history.archiveProject')}
+        cancelText={t('common.cancel')}
       >
         <div className='text-14px leading-22px text-t-secondary'>
           {t('conversation.history.archiveProjectConfirm', {

@@ -15,6 +15,9 @@ import { ConfigProvider } from '@arco-design/web-react';
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
 }));
+vi.mock('@/renderer/hooks/context/ThemeContext', () => ({
+  useThemeContext: () => ({ theme: 'light', fontScale: 1 }),
+}));
 
 vi.mock('@arco-design/web-react', async () => {
   const actual = await vi.importActual('@arco-design/web-react');

@@ -9,6 +9,7 @@ import { useDragUpload } from '@/renderer/hooks/file/useDragUpload';
 import { usePasteService } from '@/renderer/hooks/file/usePasteService';
 import { allSupportedExts, type FileMetadata } from '@/renderer/services/FileService';
 import { measureCaretTop, scrollCaretToLastLine } from '../utils/caretUtils';
+import { readGuidComposerDraft, writeGuidComposerDraft } from './guidComposerDraft';
 import { useCallback, useEffect, useState } from 'react';
 
 export type GuidInputResult = {
@@ -38,15 +39,36 @@ type UseGuidInputOptions = {
   locationState: { workspace?: string } | null;
 };
 
+export { clearGuidComposerDraft } from './guidComposerDraft';
+
 /**
  * Hook that manages input state, file handling, and drag/paste for the Guid page.
  */
 export const useGuidInput = ({ locationState }: UseGuidInputOptions): GuidInputResult => {
-  const [input, setInput] = useState('');
-  const [files, setFiles] = useState<ChatFileRef[]>([]);
-  const [dir, setDir] = useState<string>('');
+  const initialDraft = readGuidComposerDraft();
+  const [input, setInputState] = useState(initialDraft.input);
+  const [files, setFilesState] = useState<ChatFileRef[]>(() => [...initialDraft.files]);
+  const [dir, setDirState] = useState<string>(initialDraft.dir);
   const [isInputFocused, setIsInputFocused] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const setInput = useCallback<React.Dispatch<React.SetStateAction<string>>>((value) => {
+    const next = typeof value === 'function' ? value(readGuidComposerDraft().input) : value;
+    writeGuidComposerDraft({ input: next });
+    setInputState(next);
+  }, []);
+
+  const setFiles = useCallback<React.Dispatch<React.SetStateAction<ChatFileRef[]>>>((value) => {
+    const next = typeof value === 'function' ? value(readGuidComposerDraft().files) : value;
+    writeGuidComposerDraft({ files: next });
+    setFilesState(next);
+  }, []);
+
+  const setDir = useCallback<React.Dispatch<React.SetStateAction<string>>>((value) => {
+    const next = typeof value === 'function' ? value(readGuidComposerDraft().dir) : value;
+    writeGuidComposerDraft({ dir: next });
+    setDirState(next);
+  }, []);
 
   // Read workspace from location.state (passed from tabs add button)
   useEffect(() => {

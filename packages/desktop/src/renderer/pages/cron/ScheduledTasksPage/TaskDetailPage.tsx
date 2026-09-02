@@ -7,7 +7,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Message, Switch, Popconfirm, Spin, Empty, Tooltip, Checkbox, Modal } from '@arco-design/web-react';
+import { Button, Message, Switch, Popconfirm, Spin, Empty, Tooltip, Checkbox } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import { Left, Delete, Write, Attention, Robot } from '@icon-park/react';
 import { ipcBridge } from '@/common';
 import type { ICronJob } from '@/common/adapter/ipcBridge';
@@ -240,7 +241,7 @@ const TaskDetailPage: React.FC = () => {
       return;
     }
 
-    Modal.confirm({
+    AionModal.confirm({
       title: t('conversation.history.batchDelete'),
       content: t('conversation.history.batchDeleteConfirm', { count: selectedConversationIds.size }),
       okText: t('conversation.history.confirmDelete'),
@@ -267,7 +268,6 @@ const TaskDetailPage: React.FC = () => {
           await fetchJob();
         }
       },
-      style: { borderRadius: '12px' },
       alignCenter: true,
       getPopupContainer: () => document.body,
     });

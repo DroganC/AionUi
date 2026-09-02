@@ -250,8 +250,7 @@ body[arco-theme='dark'] .arco-tag-checked.arco-tag-gray {
   border-radius: 16px !important;
 }
 
-/* standard 变体：清除 Arco content 默认内边距，让三段（标题/内容/按钮）铺满到弹窗边框，
-   分隔线得以贯穿全宽，三段背景统一、无“盒子”割裂感。
+/* standard 变体：清除 Arco content 默认内边距，让三段（标题/内容/按钮）铺满到弹窗边框。
    注意：内边距清零后不能在此处 overflow:hidden —— Select/下拉等 popup 会挂在
    .arco-modal-content 下（在内层 wrapper 之外），一旦这里裁剪就会遮住下拉。
    圆角裁剪改到内层 .aionui-modal-wrapper 上（见下），popup 作为其兄弟节点不受影响。 */
@@ -270,16 +269,9 @@ body[arco-theme='dark'] .arco-tag-checked.arco-tag-gray {
   max-height: calc(100vh - 64px);
 }
 
-/* 三段只保留一条分隔线：标题区仅下边线、按钮区仅上边线，其余边框一律清零，
-   避免外部样式给这些容器叠加多余边框而形成“盒子”。 */
+/* 标题区 / 按钮区不画分隔线；清零边框，避免外部样式给这些容器叠加出“盒子”。 */
 .aionui-modal-standard .aionui-modal-wrapper > * {
   border: 0 !important;
-}
-.aionui-modal-standard .aionui-modal-std-header {
-  border-bottom: 1px solid var(--bg-3) !important;
-}
-.aionui-modal-standard .aionui-modal-std-footer {
-  border-top: 1px solid var(--bg-3) !important;
 }
 
 body[arco-theme='dark'] .arco-modal-content {
@@ -389,6 +381,74 @@ body[arco-theme='dark'] .arco-modal-confirm-icon {
     .arco-picker-focused
   ):hover {
   border-color: var(--bg-4) !important;
+}
+
+/* Idle override above uses !important plus several :not()s, so error/warning
+   must match or beat that specificity. Otherwise Form.validate() can drop the
+   visible outline (API URL / API Key look borderless) when only the Form.Item
+   has status-error and the input itself has not yet received *-error. */
+.arco-modal
+  .arco-form-item-status-error
+  .arco-input:not(.arco-input-disabled):not(.arco-input-error):not(.arco-input-warning):not(.arco-input-focus):not(
+    :focus
+  ),
+.arco-modal
+  .arco-form-item-status-error
+  .arco-input-inner-wrapper:not(.arco-input-inner-wrapper-disabled):not(.arco-input-inner-wrapper-error):not(
+    .arco-input-inner-wrapper-warning
+  ):not(.arco-input-inner-wrapper-focus),
+.arco-modal
+  .arco-form-item-status-error
+  .arco-textarea:not(.arco-textarea-disabled):not(.arco-textarea-error):not(.arco-textarea-warning):not(
+    .arco-textarea-focus
+  ):not(:focus),
+.arco-modal
+  .arco-form-item-status-error
+  .arco-select:not(.arco-select-disabled):not(.arco-select-error):not(.arco-select-warning):not(.arco-select-focused)
+  .arco-select-view,
+.arco-modal .arco-form-item-status-error .arco-input,
+.arco-modal .arco-form-item-status-error .arco-input-inner-wrapper,
+.arco-modal .arco-form-item-status-error .arco-textarea,
+.arco-modal .arco-form-item-status-error .arco-select-view,
+.arco-modal .arco-input-error,
+.arco-modal .arco-input-inner-wrapper-error,
+.arco-modal .arco-textarea-error,
+.arco-modal .arco-select-error .arco-select-view {
+  border-color: var(--danger) !important;
+  border-style: solid !important;
+  border-width: 1px !important;
+}
+
+.arco-modal
+  .arco-form-item-status-warning
+  .arco-input:not(.arco-input-disabled):not(.arco-input-error):not(.arco-input-warning):not(.arco-input-focus):not(
+    :focus
+  ),
+.arco-modal
+  .arco-form-item-status-warning
+  .arco-input-inner-wrapper:not(.arco-input-inner-wrapper-disabled):not(.arco-input-inner-wrapper-error):not(
+    .arco-input-inner-wrapper-warning
+  ):not(.arco-input-inner-wrapper-focus),
+.arco-modal
+  .arco-form-item-status-warning
+  .arco-textarea:not(.arco-textarea-disabled):not(.arco-textarea-error):not(.arco-textarea-warning):not(
+    .arco-textarea-focus
+  ):not(:focus),
+.arco-modal
+  .arco-form-item-status-warning
+  .arco-select:not(.arco-select-disabled):not(.arco-select-error):not(.arco-select-warning):not(.arco-select-focused)
+  .arco-select-view,
+.arco-modal .arco-form-item-status-warning .arco-input,
+.arco-modal .arco-form-item-status-warning .arco-input-inner-wrapper,
+.arco-modal .arco-form-item-status-warning .arco-textarea,
+.arco-modal .arco-form-item-status-warning .arco-select-view,
+.arco-modal .arco-input-warning,
+.arco-modal .arco-input-inner-wrapper-warning,
+.arco-modal .arco-textarea-warning,
+.arco-modal .arco-select-warning .arco-select-view {
+  border-color: var(--warning) !important;
+  border-style: solid !important;
+  border-width: 1px !important;
 }
 
 .aionui-modal-header {

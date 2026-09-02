@@ -14,7 +14,8 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Button, Dropdown, Menu, Modal, Tooltip, Typography } from '@arco-design/web-react';
+import { Button, Dropdown, Menu, Tooltip, Typography } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import { CornerDownRight, Delete, Drag, Edit, MoreOne, SendOne, SortTwo } from '@icon-park/react';
 import React, { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -432,7 +433,7 @@ const CommandQueuePanel: React.FC<CommandQueuePanelProps> = ({
   );
 
   const handleClear = () => {
-    Modal.confirm({
+    AionModal.confirm({
       title: t('conversation.commandQueue.clearConfirmTitle', { defaultValue: 'Clear the send draft box?' }),
       content: t('conversation.commandQueue.clearConfirmContent', {
         defaultValue: 'All pending messages will be removed. This cannot be undone.',

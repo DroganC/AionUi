@@ -18,11 +18,11 @@ import { useManagedAgents } from '@/renderer/hooks/agent/useManagedAgents';
 import { openExternalUrl } from '@/renderer/utils/platform';
 import { Button, Message, Typography } from '@arco-design/web-react';
 import TalkToButlerButton from '@/renderer/components/base/TalkToButlerButton';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AgentCard from './AgentCard';
 import { isDeprecatedRuntimeAgentType } from '@/renderer/utils/model/agentTypeSupportPolicy';
-import InlineAgentEditor, { type CustomAgentDraft } from './InlineAgentEditor';
+import InlineAgentEditor, { type CustomAgentDraft, type InlineAgentEditorHandle } from './InlineAgentEditor';
 import { getBoundAssistants, useAssistantsForAgents } from './BoundAssistants';
 import SettingsPageHeader from '../components/SettingsPageHeader';
 import { useNavigate } from 'react-router-dom';
@@ -60,6 +60,12 @@ const LocalAgents: React.FC = () => {
 
   const [editorVisible, setEditorVisible] = useState(false);
   const [editingAgent, setEditingAgent] = useState<ManagedAgent | null>(null);
+  const editorRef = useRef<InlineAgentEditorHandle>(null);
+
+  const closeEditor = useCallback(() => {
+    setEditorVisible(false);
+    setEditingAgent(null);
+  }, []);
 
   const handleSaveCustomAgent = useCallback(
     async (draft: CustomAgentDraft) => {
@@ -78,14 +84,13 @@ const LocalAgents: React.FC = () => {
           await ipcBridge.acpConversation.createCustomAgent.invoke(body);
         }
         await refreshCatalog();
-        setEditorVisible(false);
-        setEditingAgent(null);
+        closeEditor();
       } catch (err) {
         console.error('save custom agent failed:', err);
         Message.error(parseError(err));
       }
     },
-    [editingAgent, refreshCatalog]
+    [editingAgent, refreshCatalog, closeEditor]
   );
 
   const handleDeleteCustomAgent = useCallback(
@@ -130,12 +135,6 @@ const LocalAgents: React.FC = () => {
         const rightIsAionrs = right.agent_type === 'aionrs' || right.backend === 'aionrs';
         if (leftIsAionrs !== rightIsAionrs) {
           return leftIsAionrs ? -1 : 1;
-        }
-        // Strategic partner: pin Kimi right after the builtin aionrs agent.
-        const leftIsKimi = left.backend === 'kimi';
-        const rightIsKimi = right.backend === 'kimi';
-        if (leftIsKimi !== rightIsKimi) {
-          return leftIsKimi ? -1 : 1;
         }
         return left.name.localeCompare(right.name);
       }),
@@ -303,25 +302,19 @@ const LocalAgents: React.FC = () => {
       </div>
 
       <AionModal
+        variant='standard'
         visible={editorVisible}
-        onCancel={() => {
-          setEditorVisible(false);
-          setEditingAgent(null);
-        }}
+        onCancel={closeEditor}
+        onOk={() => editorRef.current?.submit()}
+        okText={t('common.save')}
+        cancelText={t('common.cancel')}
         header={{
           title: editingAgent
             ? t('settings.agentManagement.editCustomAgent')
             : t('settings.agentManagement.detectCustomAgent'),
           showClose: true,
         }}
-        footer={null}
-        style={{ maxWidth: '92vw', borderRadius: 16 }}
-        contentStyle={{
-          background: 'var(--dialog-fill-0)',
-          borderRadius: 16,
-          padding: '20px 24px 16px',
-          overflow: 'auto',
-        }}
+        style={{ width: 560, maxWidth: '92vw' }}
       >
         {/* Conditional mount + key unmounts the editor on close so the
             next `创建自定义 Agent` click always starts from a blank form.
@@ -330,13 +323,12 @@ const LocalAgents: React.FC = () => {
             retrigger it. */}
         {editorVisible && (
           <InlineAgentEditor
+            ref={editorRef}
             key={editingAgent?.id ?? 'new'}
             agent={editingAgent}
+            hideActions
             onSave={(agent) => void handleSaveCustomAgent(agent)}
-            onCancel={() => {
-              setEditorVisible(false);
-              setEditingAgent(null);
-            }}
+            onCancel={closeEditor}
           />
         )}
       </AionModal>

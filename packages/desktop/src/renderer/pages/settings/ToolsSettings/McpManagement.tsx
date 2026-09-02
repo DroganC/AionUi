@@ -1,4 +1,5 @@
-import { Button, Collapse, Dropdown, Menu, Modal } from '@arco-design/web-react';
+import { Button, Collapse, Dropdown, Menu } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import { Down, Plus } from '@icon-park/react';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -216,7 +217,7 @@ const McpManagement: React.FC<McpManagementProps> = ({ message }) => {
         importMode={importMode}
       />
 
-      <Modal
+      <AionModal variant="standard"
         title={t('settings.mcpDeleteServer')}
         visible={deleteConfirmVisible}
         onCancel={hideDeleteConfirm}
@@ -224,9 +225,10 @@ const McpManagement: React.FC<McpManagementProps> = ({ message }) => {
         okButtonProps={{ status: 'danger' }}
         okText={t('common.confirm')}
         cancelText={t('common.cancel')}
+        style={{ width: 400 }}
       >
         <p>{t('settings.mcpDeleteConfirm')}</p>
-      </Modal>
+      </AionModal>
     </div>
   );
 };

@@ -5,7 +5,8 @@
  */
 
 import { EditOne, FolderClose, Peoples, Plus, Pushpin, Right } from '@icon-park/react';
-import { Input, Message, Modal, Spin, Tooltip } from '@arco-design/web-react';
+import { Form, Input, Message, Spin, Tooltip } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -72,6 +73,15 @@ const TeamSiderSection: React.FC<TeamSiderSectionProps> = ({
   const [renameId, setRenameId] = useState<string | null>(null);
   const [renameName, setRenameName] = useState('');
   const [renameLoading, setRenameLoading] = useState(false);
+  const [renameForm] = Form.useForm();
+
+  useEffect(() => {
+    if (renameVisible) {
+      renameForm.setFieldsValue({ name: renameName });
+    } else {
+      renameForm.resetFields();
+    }
+  }, [renameForm, renameVisible]);
 
   const handleRenameConfirm = useCallback(async () => {
     if (!renameId || !renameName.trim()) return;
@@ -294,10 +304,19 @@ const TeamSiderSection: React.FC<TeamSiderSectionProps> = ({
           Promise.resolve(navigate(`/team/${team.id}`)).catch(console.error);
         }}
       />
-      <Modal
+      <AionModal
+        variant='standard'
         title={t('team.sider.renameTitle')}
         visible={renameVisible}
-        onOk={() => void handleRenameConfirm()}
+        onOk={async () => {
+          renameForm.setFieldsValue({ name: renameName });
+          try {
+            await renameForm.validate();
+          } catch {
+            return;
+          }
+          await handleRenameConfirm();
+        }}
         onCancel={() => {
           setRenameVisible(false);
           setRenameId(null);
@@ -306,20 +325,25 @@ const TeamSiderSection: React.FC<TeamSiderSectionProps> = ({
         okText={t('team.sider.renameOk')}
         cancelText={t('team.sider.renameCancel')}
         confirmLoading={renameLoading}
-        okButtonProps={{ disabled: !renameName.trim() }}
-        style={{ borderRadius: '12px' }}
+        style={{ width: 400 }}
         alignCenter
         getPopupContainer={() => document.body}
       >
-        <Input
-          autoFocus
-          value={renameName}
-          onChange={setRenameName}
-          onPressEnter={() => void handleRenameConfirm()}
-          placeholder={t('team.sider.renamePlaceholder')}
-          allowClear
-        />
-      </Modal>
+        <Form form={renameForm} layout='vertical' className='[&_.arco-form-item]:mb-0'>
+          <Form.Item field='name' required rules={[{ required: true, whitespace: true }]}>
+            <Input
+              autoFocus
+              value={renameName}
+              onChange={setRenameName}
+              onPressEnter={() => {
+                void renameForm.validate().then(() => handleRenameConfirm());
+              }}
+              placeholder={t('team.sider.renamePlaceholder')}
+              allowClear
+            />
+          </Form.Item>
+        </Form>
+      </AionModal>
     </>
   );
 };

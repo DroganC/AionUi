@@ -74,6 +74,10 @@ vi.mock('@icon-park/react', () => ({
   FolderOpen: () => <span />,
   Lightning: () => <span />,
   Magic: () => <span />,
+  Close: () => <span />,
+}));
+vi.mock('@/renderer/hooks/context/ThemeContext', () => ({
+  useThemeContext: () => ({ theme: 'light', fontScale: 1 }),
 }));
 
 vi.mock('react-i18next', () => ({
@@ -154,7 +158,7 @@ describe('SkillRuleGenerator', () => {
     fireEvent.change(screen.getByPlaceholderText('e.g. Excel Translator'), {
       target: { value: 'Repo Summarizer' },
     });
-    fireEvent.click(within(dialog).getByText('Generate'));
+    fireEvent.click(within(dialog).getAllByText('Generate')[0]);
 
     await waitFor(() => {
       expect(loadLatestMessages).toHaveBeenCalledWith('conversation-1', {

@@ -77,6 +77,9 @@ const {
     selectedAssistantAvailable: true,
     selectedMode: 'default',
     setSelectedMode: vi.fn(),
+    selectedPreset: 'standard',
+    currentAgentPresetOptions: [] as Array<{ value: string; label: string }>,
+    setSelectedPreset: vi.fn(),
     selectedAcpModel: null,
     setSelectedAcpModel: vi.fn(),
     currentAcpCachedModelInfo: null,
@@ -411,8 +414,27 @@ describe('GuidPage', () => {
     unmount();
     guidInputMock.setInput.mockClear();
     render(<GuidPage />);
-    expect(guidInputMock.setInput).toHaveBeenCalledWith('');
-    expect(guidInputMock.setInput.mock.calls.some(([value]) => typeof value === 'function')).toBe(false);
+    expect(guidInputMock.setInput).not.toHaveBeenCalled();
+  });
+
+  it('does not wipe the composer when remounting Guid without a prefill', () => {
+    guidInputMock.setInput.mockClear();
+    guidInputMock.setFiles.mockClear();
+    guidInputMock.setDir.mockClear();
+
+    const { unmount } = render(<GuidPage />);
+    expect(guidInputMock.setInput).not.toHaveBeenCalled();
+    expect(guidInputMock.setFiles).not.toHaveBeenCalled();
+    expect(guidInputMock.setDir).not.toHaveBeenCalled();
+
+    unmount();
+    guidInputMock.setInput.mockClear();
+    guidInputMock.setFiles.mockClear();
+    guidInputMock.setDir.mockClear();
+    render(<GuidPage />);
+    expect(guidInputMock.setInput).not.toHaveBeenCalled();
+    expect(guidInputMock.setFiles).not.toHaveBeenCalled();
+    expect(guidInputMock.setDir).not.toHaveBeenCalled();
   });
 
   it('removes a consumed preserved prefill even when no other navigation state remains', () => {

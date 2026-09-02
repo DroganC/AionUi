@@ -1,4 +1,5 @@
-import { Button, Message, Modal, Space, Typography } from '@arco-design/web-react';
+import { Button, Message, Space, Typography } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import type { TFunction } from 'i18next';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -265,7 +266,7 @@ export const InstallationIntegrityFooter: React.FC<{
     if (recovering) return;
     // Rebuild is destructive (backs up the corrupted DB and creates an empty one),
     // so gate it behind an explicit second confirmation before invoking recovery.
-    Modal.confirm({
+    AionModal.confirm({
       title: t('common.backendStartup.recoverableDatabaseCorruption.confirmDialog.title'),
       content: t('common.backendStartup.recoverableDatabaseCorruption.confirmDialog.content'),
       okText: t('common.backendStartup.recoverableDatabaseCorruption.confirmDialog.okText'),
@@ -314,20 +315,17 @@ export const InstallationIntegrityFooter: React.FC<{
   );
 };
 
-type InstallationIntegrityModalController = ReturnType<typeof Modal.useModal>[0];
-
 export function showInstallationIntegrityModal(
-  modal: InstallationIntegrityModalController,
   t: TFunction,
   description: string,
   diagnostics?: InstallationIntegrityDiagnostics,
   diagnosticsKind: InstallationIntegrityDialogKind = 'incomplete_installation'
-): ReturnType<InstallationIntegrityModalController['error']> {
+): ReturnType<typeof AionModal.error> {
   const diagnosticsHint = DIALOG_KIND_CONFIG[diagnosticsKind].showDiagnosticsHint
     ? dialogKindText(t, diagnosticsKind, 'diagnosticsHint')
     : undefined;
 
-  return modal.error({
+  return AionModal.error({
     title: getInstallationIntegrityTitle(t, diagnosticsKind),
     content: <InstallationIntegrityContent description={description} diagnosticsHint={diagnosticsHint} />,
     footer: <InstallationIntegrityFooter diagnostics={diagnostics} diagnosticsKind={diagnosticsKind} />,
@@ -341,15 +339,14 @@ export const InstallationIntegrityModalHost: React.FC<{
   diagnostics?: InstallationIntegrityDiagnostics;
   diagnosticsKind?: InstallationIntegrityDialogKind;
 }> = ({ description, diagnostics, diagnosticsKind = 'incomplete_installation' }) => {
-  const [modal, modalContextHolder] = Modal.useModal();
   const { t } = useTranslation();
   const shownRef = useRef(false);
 
   useEffect(() => {
     if (shownRef.current) return;
     shownRef.current = true;
-    showInstallationIntegrityModal(modal, t, description, diagnostics, diagnosticsKind);
-  }, [description, diagnostics, diagnosticsKind, modal, t]);
+    showInstallationIntegrityModal(t, description, diagnostics, diagnosticsKind);
+  }, [description, diagnostics, diagnosticsKind, t]);
 
-  return <>{modalContextHolder}</>;
+  return null;
 };

@@ -523,10 +523,22 @@ const CreateTaskDialog: React.FC<CreateTaskDialogProps> = ({
   }, []);
 
   const handleSubmit = async () => {
-    try {
-      const values = await form.validate();
-      setSubmitting(true);
+    form.setFieldsValue({
+      assistant: selectedAssistantId,
+      ...(customSchedule.mode === 'advanced' ? { customCronExpr: customSchedule.advancedExpression } : {}),
+    });
 
+    let values: Record<string, unknown>;
+    try {
+      values = await form.validate();
+    } catch {
+      // Arco rejects with ValidateError ("form validate error, get errors by error.errors").
+      // Field messages are already rendered; do not treat this as an API failure.
+      return;
+    }
+
+    setSubmitting(true);
+    try {
       const scheduleExpr = scheduleInfo.expr;
       const scheduleDesc = scheduleInfo.description;
       const schedule = createCronSchedule(scheduleExpr, scheduleDesc);
@@ -566,10 +578,10 @@ const CreateTaskDialog: React.FC<CreateTaskDialogProps> = ({
 
         // Edit mode: update existing job
         const updates: ICronJobUpdateParams = {
-          name: values.name,
+          name: values.name as string,
           schedule,
           target: {
-            payload: { kind: 'message', text: values.prompt },
+            payload: { kind: 'message', text: values.prompt as string },
             execution_mode: resolvedExecutionMode,
           },
           metadata,
@@ -587,9 +599,9 @@ const CreateTaskDialog: React.FC<CreateTaskDialogProps> = ({
       } else {
         // Create mode
         const params: ICreateCronJobParams = {
-          name: values.name,
+          name: values.name as string,
           schedule,
-          prompt: values.prompt,
+          prompt: values.prompt as string,
           conversation_id: _conversation_id ?? '',
           conversation_title,
           created_by: 'user',
@@ -619,7 +631,7 @@ const CreateTaskDialog: React.FC<CreateTaskDialogProps> = ({
       confirmLoading={submitting}
       okText={t('cron.page.save')}
       cancelText={t('cron.page.cancel')}
-      className='w-[min(560px,calc(100vw-32px))] max-w-560px'
+      style={{ width: 560 }}
       unmountOnExit
     >
       <div>
@@ -627,6 +639,7 @@ const CreateTaskDialog: React.FC<CreateTaskDialogProps> = ({
           <FormItem
             label={t('cron.page.form.name')}
             field='name'
+            required
             rules={[{ required: true, message: t('cron.page.form.nameRequired') }]}
           >
             <Input placeholder={t('cron.page.form.namePlaceholder')} />
@@ -635,6 +648,7 @@ const CreateTaskDialog: React.FC<CreateTaskDialogProps> = ({
           <FormItem
             label={t('cron.page.form.assistant')}
             field='assistant'
+            required={canEditAgentConfig}
             rules={canEditAgentConfig ? [{ required: true, message: t('cron.page.form.assistantRequired') }] : []}
           >
             <Select
@@ -730,6 +744,7 @@ const CreateTaskDialog: React.FC<CreateTaskDialogProps> = ({
           <FormItem
             label={t('cron.page.form.prompt')}
             field='prompt'
+            required
             rules={[{ required: true, message: t('cron.page.form.promptRequired') }]}
           >
             <TextArea placeholder={t('cron.page.form.promptPlaceholder')} autoSize={{ minRows: 3, maxRows: 8 }} />
@@ -890,6 +905,7 @@ const CreateTaskDialog: React.FC<CreateTaskDialogProps> = ({
                 <FormItem
                   label={t('cron.page.form.cronExpr')}
                   field='customCronExpr'
+                  required
                   rules={[{ required: true, message: t('cron.page.form.cronExprRequired') }]}
                   className='mb-0'
                 >

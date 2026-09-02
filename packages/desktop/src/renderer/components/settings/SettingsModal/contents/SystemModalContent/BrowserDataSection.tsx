@@ -6,7 +6,8 @@
 
 import { ipcBridge } from '@/common';
 import { notifyManualRestartRequired } from '@/renderer/utils/appRestart';
-import { Alert, Button, Message, Modal, Switch } from '@arco-design/web-react';
+import { Alert, Button, Message, Switch } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSWR, { mutate } from 'swr';
@@ -78,7 +79,7 @@ const BrowserDataSection: React.FC = () => {
   const handleClear = useCallback(() => {
     // 二次确认：清掉之后所有网站都要重新登录，且不可撤销
     // Confirm first: this signs out of every site and cannot be undone.
-    Modal.confirm({
+    AionModal.confirm({
       title: t('settings.browserData.clearConfirmTitle'),
       content: t('settings.browserData.clearConfirmContent'),
       okButtonProps: { status: 'danger' },

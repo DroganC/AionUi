@@ -56,7 +56,7 @@ test.describe('Team Delete - Full UI Flow', () => {
     await deleteMenuItem.click();
 
     // Step 4: Confirm dialog appears
-    const confirmModal = page.locator('.arco-modal-simple');
+    const confirmModal = page.locator('.aionui-modal-confirm');
     await confirmModal.waitFor({ state: 'visible', timeout: 5_000 });
 
     await page.screenshot({ path: 'tests/e2e/results/case5-03-confirm-dialog.png' });

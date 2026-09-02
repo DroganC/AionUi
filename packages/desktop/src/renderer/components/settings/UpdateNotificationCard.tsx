@@ -6,7 +6,8 @@
 
 import MarkdownView from '@/renderer/components/Markdown';
 import { useFeedback } from '@/renderer/hooks/context/FeedbackContext';
-import { Button, Modal, Progress } from '@arco-design/web-react';
+import { Button, Progress } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import { CheckOne, Close, Download, Minus } from '@icon-park/react';
 import React from 'react';
 import { createPortal } from 'react-dom';
@@ -301,7 +302,7 @@ const UpdateNotificationCard: React.FC = () => {
           </>
         )}
       </section>
-      <Modal
+      <AionModal variant="standard"
         title={t('update.releaseLog')}
         visible={releaseLogVisible}
         onCancel={() => setReleaseLogVisible(false)}
@@ -335,7 +336,7 @@ const UpdateNotificationCard: React.FC = () => {
             <span>{t('update.releaseNotesLoading')}</span>
           )}
         </div>
-      </Modal>
+      </AionModal>
     </>
   );
 };

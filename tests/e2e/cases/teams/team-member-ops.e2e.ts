@@ -125,7 +125,7 @@ test.describe('Team Member Ops', () => {
     await closeBtn.click();
 
     // If the agent is active, a confirm modal appears; otherwise removal is instant
-    const confirmModal = page.locator('.arco-modal-simple');
+    const confirmModal = page.locator('.aionui-modal-confirm');
     const hasConfirm = await confirmModal
       .waitFor({ state: 'visible', timeout: 3_000 })
       .then(() => true)

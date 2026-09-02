@@ -859,17 +859,19 @@ const WebuiModalContent: React.FC = () => {
       )}
 
       <AionModal
+        variant='standard'
         visible={setUsernameModalVisible}
         onCancel={() => setSetUsernameModalVisible(false)}
         onOk={handleSetNewUsername}
         confirmLoading={usernameLoading}
         title={t('settings.webui.setNewUsername')}
-        size='small'
+        style={{ width: 400 }}
       >
-        <Form form={usernameForm} layout='vertical' className='pt-16px'>
+        <Form form={usernameForm} layout='vertical'>
           <Form.Item
             label={t('settings.webui.newUsername')}
             field='newUsername'
+            required
             rules={[
               { required: true, message: t('settings.webui.newUsernameRequired') },
               {
@@ -912,17 +914,19 @@ const WebuiModalContent: React.FC = () => {
 
       {/* 设置新密码弹窗 / Set New Password Modal */}
       <AionModal
+        variant='standard'
         visible={setPasswordModalVisible}
         onCancel={() => setSetPasswordModalVisible(false)}
         onOk={handleSetNewPassword}
         confirmLoading={passwordLoading}
         title={t('settings.webui.setNewPassword')}
-        size='small'
+        style={{ width: 400 }}
       >
-        <Form form={form} layout='vertical' className='pt-16px'>
+        <Form form={form} layout='vertical'>
           <Form.Item
             label={t('settings.webui.newPassword')}
             field='newPassword'
+            required
             rules={[
               { required: true, message: t('settings.webui.newPasswordRequired') },
               { minLength: 8, message: t('settings.webui.passwordMinLength') },
@@ -933,6 +937,7 @@ const WebuiModalContent: React.FC = () => {
           <Form.Item
             label={t('settings.webui.confirmPassword')}
             field='confirmPassword'
+            required
             rules={[
               { required: true, message: t('settings.webui.confirmPasswordRequired') },
               {

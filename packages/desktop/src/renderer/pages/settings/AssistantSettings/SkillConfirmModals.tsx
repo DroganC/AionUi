@@ -5,7 +5,7 @@
  */
 import type { Message } from '@arco-design/web-react';
 import type { PendingSkill } from './types';
-import { Modal } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -47,7 +47,7 @@ const SkillConfirmModals: React.FC<SkillConfirmModalsProps> = ({
   return (
     <>
       {/* Delete Pending Skill Confirmation Modal */}
-      <Modal
+      <AionModal variant="standard"
         visible={deletePendingSkillName !== null}
         onCancel={() => setDeletePendingSkillName(null)}
         title={t('settings.deletePendingSkillTitle', { defaultValue: 'Delete Pending Skill' })}
@@ -63,7 +63,7 @@ const SkillConfirmModals: React.FC<SkillConfirmModalsProps> = ({
             message.success(t('settings.skillDeleted', { defaultValue: 'Skill removed from pending list' }));
           }
         }}
-        className='w-[90vw] md:w-[400px]'
+        style={{ width: 400 }}
         wrapStyle={{ zIndex: 10000 }}
         maskStyle={{ zIndex: 9999 }}
       >
@@ -78,10 +78,10 @@ const SkillConfirmModals: React.FC<SkillConfirmModalsProps> = ({
               'This will only remove the skill from the pending list. If you want to add it again later, you can use "Add Skills".',
           })}
         </div>
-      </Modal>
+      </AionModal>
 
       {/* Remove Custom Skill from Assistant Modal */}
-      <Modal
+      <AionModal variant="standard"
         visible={deleteCustomSkillName !== null}
         onCancel={() => setDeleteCustomSkillName(null)}
         title={t('settings.removeCustomSkillTitle', { defaultValue: 'Remove Skill from Assistant' })}
@@ -98,7 +98,7 @@ const SkillConfirmModals: React.FC<SkillConfirmModalsProps> = ({
             );
           }
         }}
-        className='w-[90vw] md:w-[400px]'
+        style={{ width: 400 }}
         wrapStyle={{ zIndex: 10000 }}
         maskStyle={{ zIndex: 9999 }}
       >
@@ -113,7 +113,7 @@ const SkillConfirmModals: React.FC<SkillConfirmModalsProps> = ({
               'This will only remove the skill from this assistant. The skill will remain in Builtin Skills and can be re-added later.',
           })}
         </div>
-      </Modal>
+      </AionModal>
     </>
   );
 };

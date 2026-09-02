@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Modal } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
+import { Button } from '@arco-design/web-react';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -132,74 +133,53 @@ const PreviewConfirmModals: React.FC<PreviewConfirmModalsProps> = ({
   return (
     <>
       {/* 关闭tab确认对话框 / Close tab confirmation modal */}
-      <Modal
+      <AionModal
+        variant='standard'
         visible={closeTabConfirm.show}
         title={isBatch ? t('preview.closeTabsTitle') : t('preview.closeTabTitle')}
         onCancel={onCancelCloseTab}
         onOk={onSaveAndCloseTab}
         okText={t('preview.saveAndClose')}
         cancelText={t('common.cancel')}
-        style={{ borderRadius: '12px' }}
+        style={{ width: 400 }}
         alignCenter
         getPopupContainer={() => document.body}
-        footer={
-          <div className='flex justify-end gap-8px'>
-            <button
-              className='px-16px py-6px cursor-pointer border-none hover:bg-bg-3 transition-colors text-14px text-t-primary'
-              onClick={onCancelCloseTab}
-            >
-              {t('common.cancel')}
-            </button>
-            <button
-              className='px-16px py-6px cursor-pointer border-none hover:bg-bg-3 transition-colors text-14px text-t-primary'
-              onClick={onCloseWithoutSave}
-            >
-              {t('preview.closeWithoutSave')}
-            </button>
-            <button
-              className='px-16px py-6px cursor-pointer border-none bg-primary text-white hover:opacity-80 transition-opacity text-14px'
-              onClick={onSaveAndCloseTab}
-            >
-              {t('preview.saveAndClose')}
-            </button>
-          </div>
-        }
+        footer={{
+          render: () => (
+            <div className='flex justify-end gap-10px'>
+              <Button className='px-20px min-w-80px' style={{ borderRadius: 8 }} onClick={onCancelCloseTab}>
+                {t('common.cancel')}
+              </Button>
+              <Button className='px-20px min-w-80px' style={{ borderRadius: 8 }} onClick={onCloseWithoutSave}>
+                {t('preview.closeWithoutSave')}
+              </Button>
+              <Button type='primary' className='px-20px min-w-80px' style={{ borderRadius: 8 }} onClick={onSaveAndCloseTab}>
+                {t('preview.saveAndClose')}
+              </Button>
+            </div>
+          ),
+        }}
       >
         <div className='text-14px text-t-secondary'>
           {isBatch ? t('preview.closeTabsMessage', { count: dirtyCount }) : t('preview.closeTabMessage')}
         </div>
-      </Modal>
+      </AionModal>
 
       {/* 刷新前的未保存确认 / Unsaved-work confirmation before reloading */}
-      <Modal
+      <AionModal
+        variant='standard'
         visible={refreshConfirm?.show === true}
         title={t('preview.refresh.confirmTitle')}
         onCancel={onCancelRefresh}
         onOk={onRefreshWithoutSave}
         okText={t('preview.refresh.discardAndRefresh')}
         cancelText={t('common.cancel')}
-        style={{ borderRadius: '12px' }}
+        style={{ width: 400 }}
         alignCenter
         getPopupContainer={() => document.body}
-        footer={
-          <div className='flex justify-end gap-8px'>
-            <button
-              className='px-16px py-6px cursor-pointer border-none hover:bg-bg-3 transition-colors text-14px text-t-primary'
-              onClick={onCancelRefresh}
-            >
-              {t('common.cancel')}
-            </button>
-            <button
-              className='px-16px py-6px cursor-pointer border-none bg-primary text-white hover:opacity-80 transition-opacity text-14px'
-              onClick={onRefreshWithoutSave}
-            >
-              {t('preview.refresh.discardAndRefresh')}
-            </button>
-          </div>
-        }
       >
         <div className='text-14px text-t-secondary'>{t('preview.refresh.confirmMessage')}</div>
-      </Modal>
+      </AionModal>
     </>
   );
 };

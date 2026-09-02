@@ -12,6 +12,7 @@ import type { Assistant } from '@/common/types/agent/assistantTypes';
 const createTeamInvokeMock = vi.fn();
 const resolveDefaultTeamAgentModelMock = vi.fn();
 const messageErrorMock = vi.fn();
+const messageWarningMock = vi.fn();
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
@@ -51,6 +52,7 @@ vi.mock('@arco-design/web-react', async () => {
     Message: {
       ...actual.Message,
       error: (...args: unknown[]) => messageErrorMock(...args),
+      warning: (...args: unknown[]) => messageWarningMock(...args),
     },
   };
 });
@@ -128,9 +130,10 @@ describe('TeamCreateModal', () => {
     resolveDefaultTeamAgentModelMock.mockReset();
     resolveDefaultTeamAgentModelMock.mockResolvedValue(undefined);
     messageErrorMock.mockReset();
+    messageWarningMock.mockReset();
   });
 
-  it('keeps blocked assistants visible and prevents selecting them', () => {
+  it('keeps blocked assistants visible and prevents selecting them', async () => {
     render(<TeamCreateModal visible onClose={vi.fn()} onCreated={vi.fn()} />);
 
     expect(screen.getByTestId('team-create-agent-option-bare-aionrs')).toBeInTheDocument();
@@ -146,7 +149,10 @@ describe('TeamCreateModal', () => {
     });
     fireEvent.click(screen.getByTestId('team-create-agent-option-blocked-reviewer'));
 
-    expect(createButton).toBeDisabled();
+    expect(createButton).toBeEnabled();
+    fireEvent.click(createButton);
+    await waitFor(() => expect(messageWarningMock).toHaveBeenCalled());
+    expect(createTeamInvokeMock).not.toHaveBeenCalled();
   });
 
   it('keeps blocked assistant rows single-line while the reason stays out of the row', () => {
@@ -215,7 +221,7 @@ describe('TeamCreateModal', () => {
     expect(within(detailsPane).getByText('Selected members 0')).toHaveClass('text-15px');
     expect(nameInput).toHaveClass('!h-38px', '!text-13px');
     expect(within(detailsPane).getByTestId('workspace-folder-select')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Confirm Create' })).toHaveClass('!h-38px', '!text-13px');
+    expect(screen.getByRole('button', { name: 'Confirm Create' })).toHaveClass('px-20px', 'min-w-80px');
   });
 
   it('passes assistant identity through when creating a team with an assistant leader', async () => {
@@ -378,6 +384,7 @@ describe('TeamCreateModal · mobile (narrow screen)', () => {
     resolveDefaultTeamAgentModelMock.mockReset();
     resolveDefaultTeamAgentModelMock.mockResolvedValue(undefined);
     messageErrorMock.mockReset();
+    messageWarningMock.mockReset();
   });
 
   it('renders the single-column mobile layout instead of the desktop two-column one', () => {
@@ -391,7 +398,7 @@ describe('TeamCreateModal · mobile (narrow screen)', () => {
     expect(screen.getByRole('heading', { name: 'New Team' })).toBeInTheDocument();
     expect(screen.getByText('Selected members 0')).toBeInTheDocument();
     expect(screen.getByTestId('team-create-name-input')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Confirm Create' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Confirm Create' })).toBeEnabled();
 
     // The add-member trigger is present; the assistant dropdown is closed until opened.
     expect(screen.getByTestId('team-create-add-member-btn')).toBeInTheDocument();

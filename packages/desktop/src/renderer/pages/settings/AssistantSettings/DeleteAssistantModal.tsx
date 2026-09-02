@@ -3,7 +3,7 @@
  */
 import type { AssistantListItem } from './types';
 import AssistantAvatar from './AssistantAvatar';
-import { Modal } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -23,7 +23,7 @@ const DeleteAssistantModal: React.FC<DeleteAssistantModalProps> = ({
   const { t } = useTranslation();
 
   return (
-    <Modal
+    <AionModal variant="standard"
       title={t('settings.deleteAssistantTitle', { defaultValue: 'Delete Assistant' })}
       visible={visible}
       onCancel={onCancel}
@@ -33,7 +33,7 @@ const DeleteAssistantModal: React.FC<DeleteAssistantModalProps> = ({
       data-testid='modal-delete-assistant'
       okText={t('common.delete', { defaultValue: 'Delete' })}
       cancelText={t('common.cancel', { defaultValue: 'Cancel' })}
-      className='w-[90vw] md:w-[400px]'
+      style={{ width: 400 }}
       wrapStyle={{ zIndex: 10000 }}
       maskStyle={{ zIndex: 9999 }}
     >
@@ -51,7 +51,7 @@ const DeleteAssistantModal: React.FC<DeleteAssistantModalProps> = ({
           </div>
         </div>
       )}
-    </Modal>
+    </AionModal>
   );
 };
 

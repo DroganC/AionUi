@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Button,
-  Modal,
+  Form,
   Radio,
   Message,
   Dropdown,
@@ -12,6 +12,7 @@ import {
   Typography,
   Input,
 } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import { Magic, FolderOpen, Lightning } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
 import { mutate } from 'swr';
@@ -112,12 +113,12 @@ Please acknowledge receiving this rule/skill and confirm you will apply it.
   };
 
   return (
-    <Modal
+    <AionModal variant="standard"
       title={t('conversation.skill_generator.load_title', { defaultValue: 'Load Rule/Skill' })}
       visible={visible}
       onCancel={onCancel}
       footer={null}
-      className='w-[90vw] md:w-[500px]'
+      style={{ width: 500 }}
     >
       <Spin loading={loading} style={{ display: 'block' }}>
         {files.length === 0 ? (
@@ -156,7 +157,7 @@ Please acknowledge receiving this rule/skill and confirm you will apply it.
           />
         )}
       </Spin>
-    </Modal>
+    </AionModal>
   );
 };
 
@@ -167,17 +168,22 @@ const SkillRuleGenerator: React.FC<SkillRuleGeneratorProps> = ({ conversation_id
   const [type, setType] = useState<'skill' | 'rule'>('skill');
   const [presetName, setPresetName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [form] = Form.useForm();
 
   const handleGenerate = async () => {
+    form.setFieldsValue({ name: presetName });
+    try {
+      await form.validate();
+    } catch {
+      return;
+    }
+    const name = String(form.getFieldValue('name') ?? presetName).trim();
     if (!workspace) {
       Message.error(t('conversation.skill_generator.no_workspace', { defaultValue: 'No workspace available' }));
       return;
     }
 
-    if (!presetName.trim()) {
-      Message.warning(
-        t('conversation.skill_generator.name_required', { defaultValue: 'Please enter a name for the preset' })
-      );
+    if (!name) {
       return;
     }
 
@@ -216,7 +222,7 @@ const SkillRuleGenerator: React.FC<SkillRuleGeneratorProps> = ({ conversation_id
       }
 
       // 2. Construct prompt
-      const finalName = presetName.trim();
+      const finalName = name;
       const prompt = `
 Based on the following conversation history, please generate a ${type === 'skill' ? 'Python script (Skill)' : 'Rule file (JSON/Markdown)'} for a specialized agent named "${finalName}".
 
@@ -316,42 +322,53 @@ Requirements:
       </Dropdown>
 
       {/* Generate Modal */}
-      <Modal
+      <AionModal variant="standard"
         title={t('conversation.skill_generator.title', { defaultValue: 'Generate Skill/Rule' })}
         visible={generateVisible}
         onOk={handleGenerate}
         onCancel={() => setGenerateVisible(false)}
         okText={t('conversation.skill_generator.generate', { defaultValue: 'Generate' })}
         confirmLoading={loading}
-        className='w-[90vw] md:w-[500px]'
+        style={{ width: 500 }}
       >
-        <div style={{ marginBottom: 16 }}>
-          <div className='mb-4'>
-            <Typography.Text>
-              {t('conversation.skill_generator.name_label', { defaultValue: 'Agent Name:' })}
-            </Typography.Text>
+        <Form form={form} layout='vertical' className='[&_.arco-form-item]:mb-12px'>
+          <Form.Item
+            field='name'
+            label={t('conversation.skill_generator.name_label', { defaultValue: 'Agent Name:' })}
+            required
+            rules={[
+              {
+                required: true,
+                whitespace: true,
+                message: t('conversation.skill_generator.name_required', {
+                  defaultValue: 'Please enter a name for the preset',
+                }),
+              },
+            ]}
+          >
             <Input
-              className='mt-2'
               placeholder={t('conversation.skill_generator.name_placeholder', {
                 defaultValue: 'e.g. Excel Translator',
               })}
               value={presetName}
               onChange={setPresetName}
             />
-          </div>
+          </Form.Item>
           <p>
             {t('conversation.skill_generator.description', {
               defaultValue: 'Analyze conversation history to generate:',
             })}
           </p>
-        </div>
-        <Radio.Group value={type} onChange={setType}>
-          <Radio value='skill'>
-            {t('conversation.skill_generator.type_skill', { defaultValue: 'Skill (Python)' })}
-          </Radio>
-          <Radio value='rule'>{t('conversation.skill_generator.type_rule', { defaultValue: 'Rule (JSON/MD)' })}</Radio>
-        </Radio.Group>
-      </Modal>
+          <Radio.Group value={type} onChange={setType}>
+            <Radio value='skill'>
+              {t('conversation.skill_generator.type_skill', { defaultValue: 'Skill (Python)' })}
+            </Radio>
+            <Radio value='rule'>
+              {t('conversation.skill_generator.type_rule', { defaultValue: 'Rule (JSON/MD)' })}
+            </Radio>
+          </Radio.Group>
+        </Form>
+      </AionModal>
 
       {/* Load Modal */}
       <LoadRuleModal

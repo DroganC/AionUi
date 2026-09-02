@@ -511,9 +511,11 @@ const GuidPage: React.FC = () => {
   );
 
   // Reset guid-local UI state before paint so same-route navigations do not
-  // briefly show the previous draft or preset assistant layout. When a caller
-  // navigates here with a `prefillPrompt` (e.g. "Create via chat" from the
-  // scheduled tasks page), seed the input with it instead of clearing.
+  // briefly flash a replacing prefill twice. Typed drafts persist across
+  // leaving Guid (settings, scheduled tasks, etc.) and remounting. When a
+  // caller navigates here with a `prefillPrompt` (e.g. "Create via chat" from
+  // the scheduled tasks page), seed the input with it instead of keeping the
+  // previous draft (unless `preservePrefillDraft` asks to append).
   //
   // The prefill is consumed once per navigation: a ref keyed on location.key
   // guards against re-seeding if the user later clears the input and returns to
@@ -547,12 +549,9 @@ const GuidPage: React.FC = () => {
       // This pass is the state-clearing replace() right after a prefill — keep
       // the seeded input instead of clearing it.
       skipNextClearRef.current = false;
-    } else {
-      guidInput.setInput('');
-      guidInput.setFiles([]);
     }
     guidInput.setLoading(false);
-    if (!preserveCurrentDraft && !(location.state as { workspace?: string } | null)?.workspace) {
+    if (!preserveCurrentDraft && !(location.state as { workspace?: string } | null)?.workspace && prefillPrompt) {
       guidInput.setDir('');
     }
   }, [guidInput.setDir, guidInput.setFiles, guidInput.setInput, guidInput.setLoading, location.key, location.state]);

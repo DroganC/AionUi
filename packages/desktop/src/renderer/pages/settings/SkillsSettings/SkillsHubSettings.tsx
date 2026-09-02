@@ -1,7 +1,8 @@
 import { ipcBridge } from '@/common';
 import type { Assistant } from '@/common/types/agent/assistantTypes';
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
-import { Button, Checkbox, Message, Modal } from '@arco-design/web-react';
+import { Button, Checkbox, Message } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import { Delete, Help, Lightning, Puzzle } from '@icon-park/react';
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -311,7 +312,7 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
 
   const handleBatchDelete = useCallback(() => {
     if (selectedSkillNames.size === 0) return;
-    Modal.confirm({
+    AionModal.confirm({
       title: t('settings.skillsHub.batchDeleteConfirmTitle', { defaultValue: 'Delete Skills' }),
       content: (
         <div>
@@ -877,7 +878,7 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
                     className='p-8px hover:bg-danger-1 hover:text-danger-6 text-t-tertiary rd-6px outline-none flex items-center justify-center border border-transparent cursor-pointer transition-colors shadow-sm bg-base sm:bg-transparent sm:shadow-none opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity'
                     onClick={(e) => {
                       e.stopPropagation();
-                      Modal.confirm({
+                      AionModal.confirm({
                         title: t('settings.skillsHub.deleteConfirmTitle', { defaultValue: 'Delete Skill' }),
                         content: (
                           <div>

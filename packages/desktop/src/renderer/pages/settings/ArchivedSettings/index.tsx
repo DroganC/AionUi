@@ -9,7 +9,8 @@ import { scopeToToken } from '@/common/adapter/sidebarMapper';
 import type { SidebarItem } from '@/common/types/sidebar';
 import { useAgentLogos } from '@/renderer/utils/model/agentLogo';
 import { emitter } from '@/renderer/utils/emitter';
-import { Button, Checkbox, Empty, Message, Modal, Spin } from '@arco-design/web-react';
+import { Button, Checkbox, Empty, Message, Spin } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import { DeleteOne, FolderClose, ListCheckbox, MessageOne, Peoples, Robot } from '@icon-park/react';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -325,7 +326,7 @@ const ArchivedSettings: React.FC = () => {
 
   const handleDelete = React.useCallback(
     (row: ArchivedRow) => {
-      Modal.confirm({
+      AionModal.confirm({
         title: t('settings.archived.deleteConfirmTitle'),
         content: t('settings.archived.deleteConfirmContent', { name: row.name }),
         okText: t('settings.archived.delete'),
@@ -341,8 +342,6 @@ const ArchivedSettings: React.FC = () => {
             Message.error(t('settings.archived.deleteFailed'));
           }
         },
-        style: { borderRadius: '12px' },
-        alignCenter: true,
         getPopupContainer: () => document.body,
       });
     },
@@ -352,7 +351,7 @@ const ArchivedSettings: React.FC = () => {
   const handleDeleteSelected = React.useCallback(() => {
     if (selectedRows.length === 0) return;
 
-    Modal.confirm({
+    AionModal.confirm({
       title: t('settings.archived.deleteSelectedConfirmTitle'),
       content: t('settings.archived.deleteSelectedConfirmContent', { count: selectedRows.length }),
       okText: t('settings.archived.deleteSelected'),
@@ -386,8 +385,6 @@ const ArchivedSettings: React.FC = () => {
           Message.error(t('settings.archived.deleteFailed'));
         }
       },
-      style: { borderRadius: '12px' },
-      alignCenter: true,
       getPopupContainer: () => document.body,
     });
   }, [refresh, archivedBlocks, selectedKeys, selectedRows, t]);

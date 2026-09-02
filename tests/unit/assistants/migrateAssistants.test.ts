@@ -156,18 +156,18 @@ describe('migrateAssistants', () => {
       // the next launch does not abort the whole pipeline.
       const config = makeConfig({
         assistants: [
+          { id: 'builtin-morph-ppt', enabled: false, isBuiltin: true },
           { id: 'builtin-morph-ppt-3d', enabled: false, isBuiltin: true },
-          { id: 'builtin-pptx-generator', enabled: false, isBuiltin: true },
         ],
       });
 
       (ipcBridge.assistants.setState.invoke as any).mockImplementation(async ({ id }: { id: string }) => {
-        if (id === 'pptx-generator') {
+        if (id === 'morph-ppt-3d') {
           throw new BackendHttpError({
             method: 'PATCH',
-            path: '/api/assistants/pptx-generator/state',
+            path: '/api/assistants/morph-ppt-3d/state',
             status: 404,
-            body: { error: "assistant 'pptx-generator' not found" },
+            body: { error: "assistant 'morph-ppt-3d' not found" },
           });
         }
         return {};
@@ -184,13 +184,13 @@ describe('migrateAssistants', () => {
 
     it('still fails migration on non-404 backend errors', async () => {
       const config = makeConfig({
-        assistants: [{ id: 'builtin-morph-ppt-3d', enabled: false, isBuiltin: true }],
+        assistants: [{ id: 'builtin-morph-ppt', enabled: false, isBuiltin: true }],
       });
 
       (ipcBridge.assistants.setState.invoke as any).mockRejectedValue(
         new BackendHttpError({
           method: 'PATCH',
-          path: '/api/assistants/morph-ppt-3d/state',
+          path: '/api/assistants/morph-ppt/state',
           status: 500,
           body: { error: 'internal' },
         })
@@ -205,14 +205,14 @@ describe('migrateAssistants', () => {
     it('skips legacy builtin override replay when backend already exposes unified assistant detail', async () => {
       const config = makeConfig({
         assistants: [
-          { id: 'builtin-morph-ppt-3d', enabled: false, isBuiltin: true },
+          { id: 'builtin-morph-ppt', enabled: false, isBuiltin: true },
           { id: 'custom-1', name: 'Custom 1' },
         ],
       });
 
-      (ipcBridge.assistants.list.invoke as any).mockResolvedValue([{ id: 'morph-ppt-3d', source: 'builtin' }]);
+      (ipcBridge.assistants.list.invoke as any).mockResolvedValue([{ id: 'morph-ppt', source: 'builtin' }]);
       (ipcBridge.assistants.get.invoke as any).mockResolvedValue({
-        id: 'morph-ppt-3d',
+        id: 'morph-ppt',
         source: 'builtin',
         profile: { name: 'Morph PPT', name_i18n: {}, description_i18n: {} },
         state: { enabled: true, sort_order: 0 },

@@ -22,6 +22,7 @@ const { systemInfoMock, updateSystemInfoMock, restartMock, showOpenMock, message
       get: vi.fn(() => undefined),
       set: vi.fn(() => Promise.resolve()),
       setLocal: vi.fn(),
+      whenReady: vi.fn(() => Promise.resolve()),
     },
   }));
 const clientBusinessSettingsMocks = vi.hoisted(() => ({
@@ -35,6 +36,10 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('@/renderer/utils/platform', () => ({
   isElectronDesktop: () => true,
+}));
+
+vi.mock('@/renderer/hooks/context/ThemeContext', () => ({
+  useThemeContext: () => ({ theme: 'light', fontScale: 1 }),
 }));
 
 vi.mock('@/renderer/components/base/AionScrollArea', () => ({
@@ -75,6 +80,7 @@ vi.mock('@/common', () => ({
     systemSettings: {
       getCloseToTray: { invoke: vi.fn(() => Promise.resolve(false)) },
       setCloseToTray: { invoke: vi.fn(() => Promise.resolve()) },
+      setKeepAwake: { invoke: vi.fn(() => Promise.resolve()) },
     },
     dialog: {
       showOpen: { invoke: showOpenMock },
@@ -106,6 +112,18 @@ vi.mock('@arco-design/web-react', async (importOriginal) => {
     },
   };
 });
+
+vi.mock('@/renderer/components/base/AionModal', () => ({
+  default: Object.assign(
+    ({ children }: { children?: React.ReactNode }) => children,
+    {
+      confirm: ({ onOk }: { onOk?: () => unknown }) => {
+        void Promise.resolve(onOk?.());
+        return { close: () => {}, update: () => {} };
+      },
+    }
+  ),
+}));
 
 import SystemModalContent from '@/renderer/components/settings/SettingsModal/contents/SystemModalContent';
 

@@ -24,18 +24,13 @@ export const useDragUpload = ({ supportedExts = [], onFilesAdded, conversation_i
   // 拖拽计数器，防止状态闪烁
   const dragCounter = useRef(0);
 
-  const handleDragOver = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-
-      if (!isFileDragging) {
-        setIsFileDragging(true);
-        dragCounter.current += 1;
-      }
-    },
-    [isFileDragging]
-  );
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isFileDragging) {
+      setIsFileDragging(true);
+    }
+  }, [isFileDragging]);
 
   const handleDragEnter = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -50,7 +45,6 @@ export const useDragUpload = ({ supportedExts = [], onFilesAdded, conversation_i
     e.stopPropagation();
 
     dragCounter.current -= 1;
-
     if (dragCounter.current <= 0) {
       dragCounter.current = 0;
       setIsFileDragging(false);

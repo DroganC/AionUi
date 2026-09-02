@@ -117,6 +117,7 @@ vi.mock('@renderer/pages/cron/ScheduledTasksPage/resolveCronAgentConfig', () => 
   })),
 }));
 
+import { Message } from '@arco-design/web-react';
 import { ipcBridge } from '@/common';
 import CreateTaskDialog from '@/renderer/pages/cron/ScheduledTasksPage/CreateTaskDialog';
 import { resolveCronAgentConfig } from '@/renderer/pages/cron/ScheduledTasksPage/resolveCronAgentConfig';
@@ -375,6 +376,21 @@ describe('CreateTaskDialog', () => {
       agentValue: 'assistant-1',
     });
     await waitFor(() => expect(ipcBridge.cron.addJob.invoke).toHaveBeenCalledTimes(1));
+  });
+
+  it('does not call the create API or toast Arco validate errors when required fields are empty', async () => {
+    const user = userEvent.setup();
+
+    render(<CreateTaskDialog visible onClose={() => {}} />);
+
+    await user.click(await screen.findByTestId('modal-ok'));
+
+    await waitFor(() => {
+      expect(screen.getByText('cron.page.form.nameRequired')).toBeInTheDocument();
+    });
+    expect(ipcBridge.cron.addJob.invoke).not.toHaveBeenCalled();
+    expect(ipcBridge.cron.createJob.invoke).not.toHaveBeenCalled();
+    expect(Message.error).not.toHaveBeenCalled();
   });
 });
 

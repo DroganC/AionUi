@@ -16,7 +16,8 @@
 
 import { ipcBridge } from '@/common';
 import type { ShowOpenHandler, ShowOpenOptions } from '@/common/adapter/ipcBridge';
-import { Button, Input, Modal, Spin } from '@arco-design/web-react';
+import { Button, Input, Spin } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useTranslation } from 'react-i18next';
@@ -146,7 +147,7 @@ export const WebFsPicker: React.FC<PickerProps> = ({ options, onDone }) => {
     : t('fileSelection.webFsPicker.titleFile', { defaultValue: 'Select a file on the server' });
 
   return (
-    <Modal
+    <AionModal variant="standard"
       visible={visible}
       title={title}
       onCancel={() => settle(undefined)}
@@ -166,11 +167,17 @@ export const WebFsPicker: React.FC<PickerProps> = ({ options, onDone }) => {
                 })
               : currentDir}
           </span>
-          <span style={{ flexShrink: 0 }}>
-            <Button onClick={() => settle(undefined)} style={{ marginInlineEnd: 8 }}>
+          <span style={{ flexShrink: 0 }} className='flex gap-10px'>
+            <Button onClick={() => settle(undefined)} className='px-20px min-w-80px' style={{ borderRadius: 8 }}>
               {t('common.cancel', { defaultValue: 'Cancel' })}
             </Button>
-            <Button type='primary' disabled={confirmDisabled} onClick={handleConfirm}>
+            <Button
+              type='primary'
+              disabled={confirmDisabled}
+              onClick={handleConfirm}
+              className='px-20px min-w-80px'
+              style={{ borderRadius: 8 }}
+            >
               {t('common.confirm', { defaultValue: 'OK' })}
             </Button>
           </span>
@@ -235,7 +242,7 @@ export const WebFsPicker: React.FC<PickerProps> = ({ options, onDone }) => {
           })
         )}
       </div>
-    </Modal>
+    </AionModal>
   );
 };
 

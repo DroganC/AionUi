@@ -75,7 +75,7 @@ describe('usePresetAssistantInfo', () => {
             {
               id: 'assistant-social',
               name: 'Social Job Publisher',
-              avatar: 'http://127.0.0.1:56663/api/assistants/social-job-publisher/avatar',
+              avatar: 'http://127.0.0.1:56663/api/assistants/word-creator/avatar',
               name_i18n: {},
             },
           ],
@@ -97,7 +97,7 @@ describe('usePresetAssistantInfo', () => {
 
     expect(result.current.info).toEqual({
       name: 'Social Job Publisher',
-      logo: 'http://127.0.0.1:56663/api/assistants/social-job-publisher/avatar',
+      logo: 'http://127.0.0.1:56663/api/assistants/word-creator/avatar',
       isEmoji: false,
       backend: undefined,
       assistantId: 'assistant-social',

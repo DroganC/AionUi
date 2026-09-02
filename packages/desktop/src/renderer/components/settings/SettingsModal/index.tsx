@@ -102,11 +102,12 @@ interface SubModalProps {
 export const SubModal: React.FC<SubModalProps> = ({ visible, onCancel, title, children }) => {
   return (
     <AionModal
+      variant='standard'
       visible={visible}
       onCancel={onCancel}
       footer={null}
       className='settings-sub-modal'
-      size='medium'
+      style={{ width: 600 }}
       title={title}
     >
       <AionScrollArea className='h-full px-20px pb-16px text-14px text-t-primary'>{children}</AionScrollArea>

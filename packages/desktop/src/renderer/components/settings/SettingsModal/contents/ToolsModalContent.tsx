@@ -9,7 +9,8 @@ import { removeImageGenerationEnvKeys, resolveImageGenerationMcpEnv } from '@/co
 import { mcpService } from '@/common/adapter/ipcBridge';
 import { type IMcpServer, BUILTIN_IMAGE_GEN_ID, BUILTIN_IMAGE_GEN_NAME } from '@/common/config/storage';
 import { isImageGenSupported } from '@/common/utils/imageModelAllowlist';
-import { Divider, Form, Tooltip, Message, Modal, Switch } from '@arco-design/web-react';
+import { Divider, Form, Tooltip, Message, Switch } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import { Help } from '@icon-park/react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -251,7 +252,7 @@ const ModalMcpManagementSection: React.FC<{
         importMode={importMode}
       />
 
-      <Modal
+      <AionModal variant="standard"
         title={t('settings.mcpDeleteServer')}
         visible={deleteConfirmVisible}
         onCancel={hideDeleteConfirm}
@@ -259,9 +260,10 @@ const ModalMcpManagementSection: React.FC<{
         okButtonProps={{ status: 'danger' }}
         okText={t('common.confirm')}
         cancelText={t('common.cancel')}
+        style={{ width: 400 }}
       >
         <p>{t('settings.mcpDeleteConfirm')}</p>
-      </Modal>
+      </AionModal>
     </div>
   );
 };

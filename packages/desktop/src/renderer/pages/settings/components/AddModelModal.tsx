@@ -7,7 +7,7 @@ import {
 } from '@/common/utils/modelCapabilities';
 import ModalHOC from '@/renderer/utils/ui/ModalHOC';
 import AionModal from '@/renderer/components/base/AionModal';
-import { Select } from '@arco-design/web-react';
+import { Form, Select } from '@arco-design/web-react';
 import { PreviewOpen } from '@icon-park/react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +21,7 @@ import {
 const AddModelModal = ModalHOC<{ data?: IProvider; model?: string; onSubmit: (model: IProvider) => void }>(
   ({ modalProps, data, model: editingModel, onSubmit, modalCtrl }) => {
     const { t } = useTranslation();
+    const [form] = Form.useForm();
     const [models, setModels] = useState<string[]>([]);
     const [modelProtocol, setModelProtocol] = useState<string>('openai');
     const [imageInput, setImageInput] = useState<ModelImageInputChoice>('auto');
@@ -43,13 +44,19 @@ const AddModelModal = ModalHOC<{ data?: IProvider; model?: string; onSubmit: (mo
       if (!modalProps.visible) return;
 
       setModels([]);
+      form.setFieldsValue({ models: [] });
       const settings = editingModel ? data?.model_settings?.[editingModel] : undefined;
       setImageInput(settings?.image_input ?? 'auto');
       setOpenAiApiMode(settings?.openai_api_mode ?? 'auto');
       setModelProtocol(editingModel ? (data?.model_protocols?.[editingModel] ?? 'openai') : 'openai');
-    }, [data, editingModel, modalProps.visible]);
+    }, [data, editingModel, modalProps.visible, form]);
 
-    const handleConfirm = useCallback(() => {
+    const handleConfirm = useCallback(async () => {
+      try {
+        await form.validate();
+      } catch {
+        return;
+      }
       if (!data || (!editingModel && !models.length)) return;
       const targetModels = editingModel ? [editingModel] : models;
       const updatedData: IProvider = {
@@ -85,6 +92,7 @@ const AddModelModal = ModalHOC<{ data?: IProvider; model?: string; onSubmit: (mo
       openAiApiMode,
       modalCtrl,
       showOpenAiApiMode,
+      form,
     ]);
 
     return (
@@ -96,17 +104,21 @@ const AddModelModal = ModalHOC<{ data?: IProvider; model?: string; onSubmit: (mo
         onOk={handleConfirm}
         okText={t('common.confirm')}
         cancelText={t('common.cancel')}
-        okButtonProps={{ disabled: !isEditing && !models.length }}
+        style={{ width: 560 }}
       >
-        <div className='flex flex-col gap-16px'>
+        <Form form={form} layout='vertical' className='flex flex-col gap-16px [&_.arco-form-item]:mb-0'>
           {isEditing ? (
             <div className='space-y-8px'>
               <div className='text-13px font-500 text-t-secondary'>{t('settings.modelName')}</div>
               <div className='text-14px text-t-primary'>{editingModel}</div>
             </div>
           ) : (
-            <div className='space-y-8px'>
-              <div className='text-13px font-500 text-t-secondary'>{t('settings.addModelPlaceholder')}</div>
+            <Form.Item
+              label={t('settings.addModelPlaceholder')}
+              field='models'
+              required
+              rules={[{ required: true, type: 'array', min: 1, message: t('settings.addModelPlaceholder') }]}
+            >
               <Select
                 mode='multiple'
                 showSearch
@@ -114,6 +126,7 @@ const AddModelModal = ModalHOC<{ data?: IProvider; model?: string; onSubmit: (mo
                 loading={isLoading}
                 onChange={(value: string[]) => {
                   setModels(value);
+                  form.setFieldValue('models', value);
                   // new-api 平台：以最后选中的模型推断协议 / new-api: infer protocol from the last picked model
                   if (isNewApi && value.length > 0) setModelProtocol(detectNewApiProtocol(value[value.length - 1]));
                 }}
@@ -121,7 +134,7 @@ const AddModelModal = ModalHOC<{ data?: IProvider; model?: string; onSubmit: (mo
                 allowCreate
                 placeholder={t('settings.addModelPlaceholder')}
               />
-            </div>
+            </Form.Item>
           )}
 
           {/* New API 协议选择 / New API Protocol Selection */}
@@ -174,7 +187,7 @@ const AddModelModal = ModalHOC<{ data?: IProvider; model?: string; onSubmit: (mo
           {!isEditing && models.length > 1 && (
             <div className='text-11px text-t-secondary leading-4'>{t('settings.modelSettingsApplyToSelected')}</div>
           )}
-        </div>
+        </Form>
       </AionModal>
     );
   }

@@ -1,5 +1,5 @@
 import type { IMcpServer, IMcpServerTransport } from '@/common/config/storage';
-import { Alert, Button } from '@arco-design/web-react';
+import { Alert, Button, Form } from '@arco-design/web-react';
 import React, { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import CodeMirror from '@uiw/react-codemirror';
@@ -165,6 +165,7 @@ const JsonImportModal: React.FC<JsonImportModalProps> = ({ visible, server, onCa
   const [copyStatus, setCopyStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [submitting, setSubmitting] = useState(false);
   const [validation, setValidation] = useState<ValidationResult>({ isValid: true });
+  const [form] = Form.useForm();
 
   /**
    * JSON语法校验
@@ -262,6 +263,12 @@ const JsonImportModal: React.FC<JsonImportModalProps> = ({ visible, server, onCa
       return;
     }
 
+    try {
+      await form.validate();
+    } catch {
+      return;
+    }
+
     // Re-validate at submit time to guard against race between useEffect validation and click
     let config: unknown;
     try {
@@ -328,21 +335,37 @@ const JsonImportModal: React.FC<JsonImportModalProps> = ({ visible, server, onCa
       visible={visible}
       onCancel={onCancel}
       onOk={handleSubmit}
-      okButtonProps={{ disabled: !validation.isValid || submitting, loading: submitting }}
+      okButtonProps={{ loading: submitting }}
       header={{ title: server ? t('settings.mcpEditServer') : t('settings.mcpImportFromJSON'), showClose: true }}
       style={{ width: 600 }}
     >
-      <div className='space-y-12px'>
-        <div>
-          <div className='mb-2 text-sm text-t-secondary'>{t('settings.mcpImportPlaceholder')}</div>
-          {!validation.isValid && jsonInput.trim() && (
-            <Alert
-              className='mb-3'
-              type='error'
-              showIcon
-              content={validation.errorMessage || t('settings.mcpJsonFormatError') || 'JSON format error'}
-            />
-          )}
+      <Form form={form} layout='vertical' className='[&_.arco-form-item]:mb-0'>
+        <Form.Item
+          field='json'
+          label={t('settings.mcpImportPlaceholder')}
+          required
+          rules={[
+            {
+              validator: (_value, callback) => {
+                if (!jsonInput.trim()) {
+                  callback(t('settings.mcpJsonFormatError'));
+                  return;
+                }
+                try {
+                  const config = JSON.parse(jsonInput);
+                  const parseResult = parseMcpJsonImport(config);
+                  if (parseResult.isValid === false) {
+                    callback(t(parseResult.errorKey));
+                    return;
+                  }
+                  callback();
+                } catch {
+                  callback(t('settings.mcpJsonFormatError'));
+                }
+              },
+            },
+          ]}
+        >
           <div className='relative'>
             <CodeMirror
               value={jsonInput}
@@ -420,7 +443,16 @@ const JsonImportModal: React.FC<JsonImportModalProps> = ({ visible, server, onCa
               </Button>
             )}
           </div>
-        </div>
+        </Form.Item>
+
+        {!validation.isValid && jsonInput.trim() && (
+          <Alert
+            className='mb-3'
+            type='error'
+            showIcon
+            content={validation.errorMessage || t('settings.mcpJsonFormatError') || 'JSON format error'}
+          />
+        )}
 
         <Alert
           type='info'
@@ -436,7 +468,7 @@ const JsonImportModal: React.FC<JsonImportModalProps> = ({ visible, server, onCa
             </div>
           }
         />
-      </div>
+      </Form>
     </AionModal>
   );
 };

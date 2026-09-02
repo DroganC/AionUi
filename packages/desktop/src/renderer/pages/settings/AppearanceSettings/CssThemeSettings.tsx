@@ -9,7 +9,8 @@ import type { Theme } from '@/common/theme/types';
 import { ipcBridge } from '@/common';
 import { uuid } from '@/common/utils';
 import { useThemeContext } from '@renderer/hooks/context/ThemeContext.tsx';
-import { Button, Message, Modal } from '@arco-design/web-react';
+import { Button, Message } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import { EditTwo, CheckOne } from '@icon-park/react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -406,7 +407,7 @@ const CssThemeSettings: React.FC = () => {
    */
   const handleDeleteTheme = useCallback(
     (themeId: string) => {
-      Modal.confirm({
+      AionModal.confirm({
         title: t('common.confirmDelete'),
         content: t('settings.cssTheme.deleteConfirm'),
         okButtonProps: { status: 'danger' },

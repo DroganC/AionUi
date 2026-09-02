@@ -9,7 +9,7 @@ import { FEEDBACK_MODULES } from './feedbackModules';
 import { useTalkToButler } from '@/renderer/hooks/assistant/useTalkToButler';
 import { useAuth } from '@/renderer/hooks/context/AuthContext';
 import { uploadFileViaHttp } from '@/renderer/services/FileService';
-import { Button, Input, Select, Message, Upload } from '@arco-design/web-react';
+import { Button, Form, Input, Select, Message, Upload } from '@arco-design/web-react';
 import type { UploadItem } from '@arco-design/web-react/es/Upload';
 import { Info } from '@icon-park/react';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
@@ -100,13 +100,15 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
   const [diagnosing, setDiagnosing] = useState(false);
   const descriptionRef = useRef<RefTextAreaType | null>(null);
   const [error, setError] = useState('');
+  const [form] = Form.useForm();
 
   const resetForm = useCallback(() => {
     setModule(undefined);
     setDescription('');
     setScreenshots([]);
     setError('');
-  }, []);
+    form.resetFields();
+  }, [form]);
 
   // Auto-focus the description textarea when the modal opens so users can
   // start typing immediately. Deferred one frame after the open transition so
@@ -126,6 +128,7 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
   useEffect(() => {
     if (!visible) return;
     setModule(defaultModule);
+    form.setFieldsValue({ module: defaultModule });
     if (prefilledScreenshots && prefilledScreenshots.length > 0) {
       const items: UploadItem[] = prefilledScreenshots.slice(0, MAX_SCREENSHOTS).map((shot, index) => {
         // Normalize into a Blob so the BlobPart typing accepts SharedArrayBuffer-backed
@@ -141,7 +144,7 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
       });
       setScreenshots(items);
     }
-  }, [visible, defaultModule, prefilledScreenshots]);
+  }, [visible, defaultModule, prefilledScreenshots, form]);
 
   const handleCancel = useCallback(() => {
     resetForm();
@@ -151,9 +154,19 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
   const selectedModule = FEEDBACK_MODULES.find((item) => item.tag === module);
 
   const handleSubmit = useCallback(async () => {
-    if (!module || !description.trim()) {
+    form.setFieldsValue({ module, description });
+    try {
+      await form.validate();
+    } catch {
       return;
     }
+    const nextModule = (form.getFieldValue('module') as string | undefined) ?? module;
+    const nextDescription = String(form.getFieldValue('description') ?? description).trim();
+    if (!nextModule || !nextDescription) {
+      return;
+    }
+
+    const selectedReportModule = FEEDBACK_MODULES.find((item) => item.tag === nextModule);
 
     setError('');
     setSubmitting(true);
@@ -184,17 +197,17 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
           explicitProfiles: feedbackDiagnosticsContext?.explicitProfiles,
           routeAtOpen: feedbackDiagnosticsContext?.routeAtOpen,
           routeAtSubmit: captureFeedbackRoute(),
-          selectedModule: module,
+          selectedModule: nextModule,
         },
         collectLogs: true,
         // Silently attach the signed-in user's account email (undefined when
         // logged out or on the open-source build) so support can follow up
         // without asking the reporter to type it in.
         contactEmail: accountEmail,
-        description,
+        description: nextDescription,
         extra: feedbackExtra,
-        module,
-        moduleLabel: t(selectedModule?.i18nKey ?? 'settings.bugReportModuleOther'),
+        module: nextModule,
+        moduleLabel: t(selectedReportModule?.i18nKey ?? 'settings.bugReportModuleOther'),
         tags: feedbackTags,
       });
 
@@ -214,10 +227,10 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
     t,
     onCancel,
     resetForm,
-    selectedModule,
     feedbackExtra,
     feedbackTags,
     feedbackDiagnosticsContext,
+    form,
   ]);
 
   // "Solve via chat": hand the report to the AionUi Butler for on-the-spot
@@ -260,8 +273,6 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
       setDiagnosing(false);
     }
   }, [description, screenshots, selectedModule, t, talkToButler, resetForm, onCancel]);
-
-  const isFormValid = module !== undefined && description.trim().length > 0;
 
   const appendScreenshotFiles = useCallback((files: File[]) => {
     setError('');
@@ -348,7 +359,7 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
       confirmLoading={submitting}
       okText={t('settings.bugReportSubmit')}
       cancelText={t('settings.bugReportCancel')}
-      okButtonProps={{ disabled: !isFormValid }}
+      style={{ width: 560 }}
       alignCenter
       footer={{
         render: () => (
@@ -373,7 +384,7 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
               <Button
                 type='primary'
                 loading={submitting}
-                disabled={!isFormValid || diagnosing}
+                disabled={diagnosing}
                 onClick={() => void handleSubmit()}
                 className='px-20px min-w-80px'
                 style={{ borderRadius: 8 }}
@@ -395,12 +406,14 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
       maskStyle={{ zIndex: 1050 }}
     >
       <div data-testid='feedback-report-scroll-body' className='overflow-x-hidden'>
-        <div className='flex flex-col gap-16px'>
+      <Form form={form} layout='vertical' className='flex flex-col gap-16px [&_.arco-form-item]:mb-0'>
           {/* Description */}
-          <div className='flex flex-col gap-4px'>
-            <label className='text-13px text-t-secondary'>
-              {t('settings.bugReportDescriptionLabel')} <span className='text-red-500'>*</span>
-            </label>
+          <Form.Item
+            field='description'
+            label={t('settings.bugReportDescriptionLabel')}
+            required
+            rules={[{ required: true, whitespace: true }]}
+          >
             <Input.TextArea
               ref={descriptionRef}
               placeholder={t('settings.bugReportDescriptionPlaceholder')}
@@ -413,13 +426,15 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
               showWordLimit
               autoSize={{ minRows: 3, maxRows: 6 }}
             />
-          </div>
+          </Form.Item>
 
           {/* Module Select */}
-          <div className='flex flex-col gap-4px'>
-            <label className='text-13px text-t-secondary'>
-              {t('settings.bugReportModuleLabel')} <span className='text-red-500'>*</span>
-            </label>
+          <Form.Item
+            field='module'
+            label={t('settings.bugReportModuleLabel')}
+            required
+            rules={[{ required: true }]}
+          >
             <Select
               placeholder={t('settings.bugReportModulePlaceholder')}
               value={module}
@@ -434,7 +449,7 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
                 </Select.Option>
               ))}
             </Select>
-          </div>
+          </Form.Item>
 
           {/* Screenshot Upload */}
           <div className='flex flex-col gap-4px'>
@@ -477,7 +492,7 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
               {error}
             </div>
           ) : null}
-        </div>
+      </Form>
       </div>
     </AionModal>
   );

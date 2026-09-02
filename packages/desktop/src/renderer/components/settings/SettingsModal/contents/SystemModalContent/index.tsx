@@ -20,7 +20,8 @@ import {
 } from '@/renderer/utils/file/previewPayload';
 import { notifyManualRestartRequired } from '@/renderer/utils/appRestart';
 import { isElectronDesktop } from '@/renderer/utils/platform';
-import { Alert, Collapse, Form, InputNumber, Message, Modal, Switch } from '@arco-design/web-react';
+import { Alert, Collapse, Form, InputNumber, Message, Switch } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
@@ -42,7 +43,6 @@ const SystemModalContent: React.FC = () => {
   const { t } = useTranslation();
   const isDesktop = isElectronDesktop();
   const [form] = Form.useForm();
-  const [modal, modalContextHolder] = Modal.useModal();
   const [error, setError] = useState<string | null>(null);
   const viewMode = useSettingsViewMode();
   const isPageMode = viewMode === 'page';
@@ -55,6 +55,7 @@ const SystemModalContent: React.FC = () => {
     platform: 'web',
   });
   const [closeToTray, setCloseToTray] = useState(false);
+  const [keepAwake, setKeepAwake] = useState(false);
   const [gpuStatus, setGpuStatus] = useState<IGpuStatus | null>(null);
   const [notificationEnabled, setNotificationEnabled] = useState(true);
   const [cronNotificationEnabled, setCronNotificationEnabled] = useState(false);
@@ -102,6 +103,7 @@ const SystemModalContent: React.FC = () => {
 
   useEffect(() => {
     setCloseToTray(configService.get('system.closeToTray') ?? false);
+    setKeepAwake(configService.get('system.keepAwake') ?? false);
     if (isDesktop) {
       ipcBridge.systemSettings.getCloseToTray
         .invoke()
@@ -178,6 +180,20 @@ const SystemModalContent: React.FC = () => {
     [closeToTray, isDesktop]
   );
 
+  const handleKeepAwakeChange = useCallback(
+    (checked: boolean) => {
+      const previous = keepAwake;
+      setKeepAwake(checked);
+      configService.setLocal('system.keepAwake', checked);
+      ipcBridge.systemSettings.setKeepAwake.invoke({ enabled: checked }).catch(() => {
+        setKeepAwake(previous);
+        configService.setLocal('system.keepAwake', previous);
+        Message.error(t('settings.keepAwakeUpdateFailed'));
+      });
+    },
+    [keepAwake, t]
+  );
+
   const handleHardwareAccelerationChange = useCallback(
     (checked: boolean) => {
       const previous = gpuStatus;
@@ -210,14 +226,14 @@ const SystemModalContent: React.FC = () => {
           });
       };
 
-      modal.confirm({
+      AionModal.confirm({
         title: t('settings.updateConfirm'),
         content: t('settings.hardwareAccelerationRestartConfirm'),
         onOk: apply,
         onCancel: () => setGpuStatus(previous),
       });
     },
-    [gpuStatus, modal, t]
+    [gpuStatus, t]
   );
 
   const handleStartOnBootChange = useCallback(
@@ -370,6 +386,16 @@ const SystemModalContent: React.FC = () => {
       label: t('settings.closeToTray'),
       component: <Switch checked={closeToTray} onChange={handleCloseToTrayChange} />,
     },
+    ...(isDesktop
+      ? [
+          {
+            key: 'keepAwake',
+            label: t('settings.keepAwake'),
+            description: t('settings.keepAwakeDesc'),
+            component: <Switch checked={keepAwake} onChange={handleKeepAwakeChange} />,
+          },
+        ]
+      : []),
     ...(isDesktop && gpuStatus
       ? [
           {
@@ -454,7 +480,7 @@ const SystemModalContent: React.FC = () => {
 
   const saveDirConfigValidate = (_values: { workDir: string; logDir: string }): Promise<unknown> => {
     return new Promise((resolve, reject) => {
-      modal.confirm({
+      AionModal.confirm({
         title: t('settings.updateConfirm'),
         content: t('settings.restartConfirm'),
         onOk: resolve,
@@ -496,8 +522,6 @@ const SystemModalContent: React.FC = () => {
 
   return (
     <div className='flex flex-col h-full w-full'>
-      {modalContextHolder}
-
       <AionScrollArea className='flex-1 min-h-0 pb-16px' disableOverflow={isPageMode}>
         <div className='space-y-16px'>
           <div className='px-[12px] md:px-[32px] py-16px bg-2 rd-16px space-y-12px'>

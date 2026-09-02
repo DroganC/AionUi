@@ -9,9 +9,9 @@
  */
 
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useGuidInput } from '@/renderer/pages/guid/hooks/useGuidInput';
+import { clearGuidComposerDraft, useGuidInput } from '@/renderer/pages/guid/hooks/useGuidInput';
 
 vi.mock('@/renderer/hooks/file/useDragUpload', () => ({
   useDragUpload: () => ({ isFileDragging: false, dragHandlers: {} }),
@@ -20,6 +20,10 @@ vi.mock('@/renderer/hooks/file/useDragUpload', () => ({
 vi.mock('@/renderer/hooks/file/usePasteService', () => ({
   usePasteService: () => ({ onPaste: vi.fn(), onFocus: vi.fn() }),
 }));
+
+beforeEach(() => {
+  clearGuidComposerDraft();
+});
 
 describe('useGuidInput — ELECTRON-1K6', () => {
   it('handleFilesPasted preserves the selected workspace dir', () => {
@@ -102,5 +106,20 @@ describe('useGuidInput — source-tagged file kinds', () => {
     });
 
     expect(result.current.files).toEqual([{ kind: 'upload', path: '/tmp/upload.png' }]);
+  });
+});
+
+describe('useGuidInput — composer draft across remount', () => {
+  it('restores typed input after the Guid page unmounts and mounts again', () => {
+    const first = renderHook(() => useGuidInput({ locationState: null }));
+
+    act(() => {
+      first.result.current.setInput('still drafting this');
+    });
+    first.unmount();
+
+    const second = renderHook(() => useGuidInput({ locationState: null }));
+    expect(second.result.current.input).toBe('still drafting this');
+    second.unmount();
   });
 });

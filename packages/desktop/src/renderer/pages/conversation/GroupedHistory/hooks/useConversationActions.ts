@@ -11,7 +11,8 @@ import { refreshConversationCache } from '@/renderer/pages/conversation/utils/co
 import { isLegacyReadOnlyConversationType } from '@/renderer/pages/conversation/utils/conversationRuntime';
 import { emitter } from '@/renderer/utils/emitter';
 import { blockMobileInputFocus, blurActiveElement } from '@/renderer/utils/ui/focus';
-import { Message, Modal } from '@arco-design/web-react';
+import { Message } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -101,7 +102,7 @@ export const useConversationActions = ({
       return;
     }
 
-    Modal.confirm({
+    AionModal.confirm({
       title: t('conversation.history.batchArchive'),
       content: t('conversation.history.batchArchiveConfirm', { count: selectedConversationIds.size }),
       okText: t('conversation.history.batchArchive'),
@@ -130,9 +131,7 @@ export const useConversationActions = ({
           onBatchModeChange?.(false);
         }
       },
-      style: { borderRadius: '12px' },
-      alignCenter: true,
-      getPopupContainer: () => document.body,
+        getPopupContainer: () => document.body,
     });
   }, [onBatchModeChange, selectedConversationIds, t, setSelectedConversationIds]);
 

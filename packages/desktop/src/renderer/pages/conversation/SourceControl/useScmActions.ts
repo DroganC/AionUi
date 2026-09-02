@@ -23,7 +23,7 @@
  *     outcome returned here exists solely to phrase the message.
  */
 
-import { Modal } from '@arco-design/web-react';
+import AionModal from '@/renderer/components/base/AionModal';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -202,7 +202,7 @@ export const useScmActions = (): UseScmActionsResult => {
             ? t('conversation.explorer.scm.actions.confirmDiscardUntracked', { count: untracked.length })
             : t('conversation.explorer.scm.actions.confirmDiscardTracked', { count: tracked.length });
 
-      Modal.confirm({
+      AionModal.confirm({
         title: t('conversation.explorer.scm.actions.confirmDiscardTitle'),
         content,
         okText: t('conversation.explorer.scm.actions.discardConfirmButton'),

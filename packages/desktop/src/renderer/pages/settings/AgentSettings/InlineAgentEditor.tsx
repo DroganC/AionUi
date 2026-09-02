@@ -10,7 +10,7 @@ import { acpConversation, dialog, fs } from '@/common/adapter/ipcBridge';
 import { useAssistantList } from '@/renderer/hooks/assistant';
 import { resolveAvatarImageSrc } from '@/renderer/pages/settings/AssistantSettings/assistantUtils';
 import { resolveAssistantAvatar } from '@/renderer/utils/model/assistantAvatar';
-import { Alert, Avatar, Button, Collapse, Input, Message, Typography } from '@arco-design/web-react';
+import { Alert, Avatar, Button, Collapse, Form, Input, Message, Typography } from '@arco-design/web-react';
 import { CheckOne, CloseOne } from '@icon-park/react';
 import EmojiPicker from '@/renderer/components/chat/EmojiPicker';
 import CodeMirror from '@uiw/react-codemirror';
@@ -108,10 +108,16 @@ export interface CustomAgentDraft {
   advanced?: CustomAgentAdvancedOverrides;
 }
 
+export type InlineAgentEditorHandle = {
+  submit: () => void;
+};
+
 interface InlineAgentEditorProps {
   agent?: AgentMetadata | ManagedAgent | null;
   onSave: (agent: CustomAgentDraft) => void;
   onCancel: () => void;
+  /** When true, Save/Cancel are owned by the wrapping AionModal footer. */
+  hideActions?: boolean;
 }
 
 /** Parse a space-separated argument string into an array, respecting quotes. */
@@ -183,9 +189,11 @@ function agentToAdvanced(agent: AgentMetadata | ManagedAgent): CustomAgentAdvanc
   return advanced;
 }
 
-const InlineAgentEditor: React.FC<InlineAgentEditorProps> = ({ agent, onSave, onCancel }) => {
+const InlineAgentEditor = React.forwardRef<InlineAgentEditorHandle, InlineAgentEditorProps>(
+  ({ agent, onSave, onCancel, hideActions = false }, ref) => {
   const { t } = useTranslation();
   const { theme } = useThemeContext();
+  const [form] = Form.useForm();
 
   const [avatar, setAvatar] = useState('🤖');
   const [name, setName] = useState('');
@@ -297,7 +305,11 @@ const InlineAgentEditor: React.FC<InlineAgentEditorProps> = ({ agent, onSave, on
       setAdvanced({});
     }
     setShowAdvanced(false);
-  }, [agent]);
+    form.setFieldsValue({
+      name: agent?.name || '',
+      command: agent?.command || '',
+    });
+  }, [agent, form]);
 
   const jsonEditTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -384,7 +396,13 @@ const InlineAgentEditor: React.FC<InlineAgentEditorProps> = ({ agent, onSave, on
     }
   }, [command, argsString, envVars, runtimeScopeId]);
 
-  const handleSubmit = useCallback(() => {
+  const handleSubmit = useCallback(async () => {
+    form.setFieldsValue({ name, command });
+    try {
+      await form.validate();
+    } catch {
+      return;
+    }
     const parsedArgs = parseArgsString(argsString);
     const envObj = envVarsToObject(envVars);
     // Only forward `advanced` when at least one override is set — an
@@ -398,7 +416,7 @@ const InlineAgentEditor: React.FC<InlineAgentEditorProps> = ({ agent, onSave, on
     const envEntries = Object.entries(envObj).map(([envName, value]) => ({ name: envName, value }));
     const draft: CustomAgentDraft = {
       id: agent?.id || uuid(),
-      name: name.trim() || 'Custom Agent',
+      name: name.trim(),
       icon: avatar,
       command: command.trim(),
       enabled: agent?.enabled !== false,
@@ -407,15 +425,16 @@ const InlineAgentEditor: React.FC<InlineAgentEditorProps> = ({ agent, onSave, on
       advanced: hasAdvanced ? advanced : undefined,
     };
     onSave(draft);
-  }, [agent, name, avatar, command, argsString, envVars, advanced, onSave]);
+  }, [agent, name, avatar, command, argsString, envVars, advanced, onSave, form]);
 
-  const isSubmitDisabled = !name.trim() || !command.trim();
+  React.useImperativeHandle(ref, () => ({ submit: handleSubmit }), [handleSubmit]);
+
   const isTestDisabled = !command.trim() || testStatus === 'testing';
   const fieldLabelClassName = 'mb-6px block text-13px font-medium text-t-primary';
   const fieldHelpClassName = 'mt-4px block text-12px leading-18px text-t-tertiary';
 
   return (
-    <div className='flex flex-col gap-16px pt-8px pb-20px'>
+    <Form form={form} layout='vertical' className='flex flex-col gap-16px [&_.arco-form-item]:mb-0'>
       {/* Avatar + Name row */}
       <div className='flex items-center gap-12px'>
         <div className='flex shrink-0 flex-col items-center gap-6px'>
@@ -456,29 +475,31 @@ const InlineAgentEditor: React.FC<InlineAgentEditorProps> = ({ agent, onSave, on
           </Button>
         </div>
         <div className='min-w-0 flex-1'>
-          <Typography.Text className={fieldLabelClassName}>{t('settings.agentDisplayName')}</Typography.Text>
-          <Input
-            size='large'
-            value={name}
-            onChange={handleNameChange}
-            placeholder={t('settings.agentNamePlaceholder')}
-          />
+          <Form.Item
+            field='name'
+            label={t('settings.agentDisplayName')}
+            required
+            rules={[{ required: true, whitespace: true }]}
+          >
+            <Input size='large' value={name} onChange={handleNameChange} placeholder={t('settings.agentNamePlaceholder')} />
+          </Form.Item>
         </div>
       </div>
 
       {/* Command */}
-      <div>
-        <Typography.Text className={fieldLabelClassName}>{t('settings.commandLabel')}</Typography.Text>
-        <Input
-          size='large'
-          value={command}
-          onChange={handleCommandChange}
-          placeholder={t('settings.commandPlaceholder')}
-        />
-        <Typography.Text type='secondary' className={fieldHelpClassName}>
-          {t('settings.commandHelp')}
-        </Typography.Text>
-      </div>
+      <Form.Item
+        field='command'
+        label={t('settings.commandLabel')}
+        required
+        rules={[{ required: true, whitespace: true }]}
+        extra={
+          <Typography.Text type='secondary' className={fieldHelpClassName}>
+            {t('settings.commandHelp')}
+          </Typography.Text>
+        }
+      >
+        <Input size='large' value={command} onChange={handleCommandChange} placeholder={t('settings.commandPlaceholder')} />
+      </Form.Item>
 
       {/* Arguments */}
       <div>
@@ -582,17 +603,26 @@ const InlineAgentEditor: React.FC<InlineAgentEditorProps> = ({ agent, onSave, on
         </Collapse>
       </div>
 
-      {/* Actions */}
-      <div className='flex justify-end gap-10px pt-4px'>
-        <Button className='!rounded-10px !px-20px' onClick={onCancel}>
-          {t('common.cancel') || 'Cancel'}
-        </Button>
-        <Button type='primary' disabled={isSubmitDisabled} onClick={handleSubmit} className='!rounded-10px !px-20px'>
-          {t('common.save') || 'Save'}
-        </Button>
-      </div>
-    </div>
+      {!hideActions && (
+        <div className='flex justify-end gap-10px pt-4px'>
+          <Button className='px-20px min-w-80px' style={{ borderRadius: 8 }} onClick={onCancel}>
+            {t('common.cancel') || 'Cancel'}
+          </Button>
+          <Button
+            type='primary'
+            onClick={() => void handleSubmit()}
+            className='px-20px min-w-80px'
+            style={{ borderRadius: 8 }}
+          >
+            {t('common.save') || 'Save'}
+          </Button>
+        </div>
+      )}
+    </Form>
   );
-};
+  }
+);
+
+InlineAgentEditor.displayName = 'InlineAgentEditor';
 
 export default InlineAgentEditor;

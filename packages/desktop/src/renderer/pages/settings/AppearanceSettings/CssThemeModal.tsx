@@ -8,7 +8,7 @@ import type { Theme } from '@/common/theme/types';
 import { ipcBridge } from '@/common';
 import { useThemeContext } from '@renderer/hooks/context/ThemeContext.tsx';
 import { iconColors } from '@renderer/styles/colors';
-import { Button, Input, Radio } from '@arco-design/web-react';
+import { Button, Form, Input, Radio } from '@arco-design/web-react';
 import AionModal from '@renderer/components/base/AionModal.tsx';
 import { Plus, Delete } from '@icon-park/react';
 import CodeMirror from '@uiw/react-codemirror';
@@ -53,6 +53,7 @@ const CssThemeModal: React.FC<CssThemeModalProps> = ({ visible, theme, onClose, 
   const [cover, setCover] = useState<string>('');
   const [css, setCss] = useState('');
   const [appearance, setAppearance] = useState<'light' | 'dark'>('light');
+  const [form] = Form.useForm();
 
   const applyBackgroundImageToCss = useCallback((imageDataUrl: string) => {
     if (!imageDataUrl) return;
@@ -66,13 +67,15 @@ const CssThemeModal: React.FC<CssThemeModalProps> = ({ visible, theme, onClose, 
       setCover(theme.cover || '');
       setCss(theme.css || '');
       setAppearance(theme.appearance ?? 'light');
+      form.setFieldsValue({ name: theme.name });
     } else {
       setName('');
       setCover('');
       setCss('');
       setAppearance('light');
+      form.resetFields();
     }
-  }, [theme, visible]);
+  }, [theme, visible, form]);
 
   /**
    * 处理封面图片上传 / Handle cover image upload
@@ -100,18 +103,25 @@ const CssThemeModal: React.FC<CssThemeModalProps> = ({ visible, theme, onClose, 
   /**
    * 处理保存 / Handle save
    */
-  const handleSave = useCallback(() => {
-    if (!name.trim()) {
+  const handleSave = useCallback(async () => {
+    form.setFieldsValue({ name });
+    try {
+      await form.validate();
+    } catch {
+      return;
+    }
+    const themeName = String(form.getFieldValue('name') ?? name).trim();
+    if (!themeName) {
       return;
     }
     onSave({
-      name: name.trim(),
+      name: themeName,
       cover: cover || undefined,
       css,
       appearance,
       tokens: undefined,
     });
-  }, [name, cover, css, appearance, onSave]);
+  }, [name, cover, css, appearance, onSave, form]);
 
   const isEditing = !!theme;
 
@@ -142,8 +152,7 @@ const CssThemeModal: React.FC<CssThemeModalProps> = ({ visible, theme, onClose, 
               </Button>
               <Button
                 type='primary'
-                onClick={handleSave}
-                disabled={!name.trim()}
+                onClick={() => void handleSave()}
                 className='px-20px min-w-80px'
                 style={{ borderRadius: 8 }}
               >
@@ -178,16 +187,21 @@ const CssThemeModal: React.FC<CssThemeModalProps> = ({ visible, theme, onClose, 
           {/* 名称和外观 / Name and appearance */}
           <div className='flex-1 flex flex-col gap-12px'>
             <div>
-              <div className='text-13px text-t-secondary mb-8px'>
-                <span className='text-[var(--color-danger)]'>*</span>
-                {t('settings.cssTheme.name')}
-              </div>
-              <Input
-                value={name}
-                onChange={setName}
-                placeholder={t('settings.cssTheme.namePlaceholder')}
-                className='!bg-[var(--fill-0)]'
-              />
+              <Form form={form} layout='vertical' className='[&_.arco-form-item]:mb-0'>
+                <Form.Item
+                  field='name'
+                  label={t('settings.cssTheme.name')}
+                  required
+                  rules={[{ required: true, whitespace: true, message: t('settings.cssTheme.nameRequired') }]}
+                >
+                  <Input
+                    value={name}
+                    onChange={setName}
+                    placeholder={t('settings.cssTheme.namePlaceholder')}
+                    className='!bg-[var(--fill-0)]'
+                  />
+                </Form.Item>
+              </Form>
             </div>
             {/* 外观模式选择 / Appearance mode selector */}
             <div>
