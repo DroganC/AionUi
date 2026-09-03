@@ -22,6 +22,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { randomBytes } from 'node:crypto';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { webContents, type Debugger, type WebContents } from 'electron';
+import { brand } from '@/common/config/brand';
 import {
   SINGLE_SESSION_ID,
   buildListPayload,
@@ -273,7 +274,7 @@ const handleSocketMessage = async (ws: WebSocket, raw: string, announcedSessions
     sendError(
       ws,
       id,
-      'The in-app browser is not currently attached. Open the browser panel in AionUi so a page is available to control.',
+      `The in-app browser is not currently attached. Open the browser panel in ${brand.productName} so a page is available to control.`,
       sessionId
     );
     return;

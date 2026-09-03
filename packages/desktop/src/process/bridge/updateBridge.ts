@@ -17,6 +17,7 @@ import type {
   InstallerLastFailureMarker,
 } from '@/common/update/updateTypes';
 import { uuid } from '@/common/utils';
+import { brand } from '@/common/config/brand';
 import { app } from 'electron';
 import log from 'electron-log';
 import * as fs from 'fs';
@@ -61,7 +62,7 @@ interface AutoUpdateCheckParams {
 }
 
 const DEFAULT_REPO = 'iOfficeAI/AionUi';
-const DEFAULT_USER_AGENT = 'AionUi';
+const DEFAULT_USER_AGENT = brand.productName;
 const ALLOWED_ASSET_EXTS = new Set(['.exe', '.msi', '.dmg', '.zip', '.deb', '.rpm']);
 const CDN_HOST = 'static.aionui.com';
 const CDN_BASE_URL = `https://${CDN_HOST}/releases`;

@@ -1,4 +1,5 @@
 import loginLogo from '@renderer/assets/logos/brand/app.png';
+import { brand } from '@/common/config/brand';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { changeLanguage } from '@/renderer/services/i18n';
@@ -217,9 +218,9 @@ const LoginPage: React.FC = () => {
 
         <div className='login-page__header'>
           <div className='login-page__logo'>
-            <img src={loginLogo} alt={t('login.brand')} />
+            <img src={loginLogo} alt={brand.productName} />
           </div>
-          <h1 className='login-page__title'>{t('login.brand')}</h1>
+          <h1 className='login-page__title'>{brand.productName}</h1>
           <p className='login-page__subtitle'>{t('login.subtitle')}</p>
         </div>
 

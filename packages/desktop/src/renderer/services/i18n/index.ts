@@ -13,6 +13,7 @@ import {
   type SupportedLanguage,
 } from '@/common/config/i18n';
 import { applyDocumentDirection } from './direction';
+import { brandI18nVariables } from '@/common/config/brand';
 
 // Static imports for all locales to ensure packaged app can always switch language.
 import enUS from './locales/en-US/index';
@@ -131,7 +132,7 @@ i18n
     lng: initialLanguage,
     fallbackLng: DEFAULT_LANGUAGE,
     debug: false,
-    interpolation: { escapeValue: false },
+    interpolation: { escapeValue: false, defaultVariables: brandI18nVariables },
   })
   .catch((error: Error) => {
     console.error('Failed to initialize i18n:', error);

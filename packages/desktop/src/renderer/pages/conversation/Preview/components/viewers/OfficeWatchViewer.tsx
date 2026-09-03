@@ -7,6 +7,7 @@
 import { ipcBridge } from '@/common';
 import type { ChatFileRef } from '@/common/types/chatFile';
 import { getBaseUrl, isBackendHttpError } from '@/common/adapter/httpBridge';
+import { brand } from '@/common/config/brand';
 import WebviewHost from '@/renderer/components/media/WebviewHost';
 import { openExternalUrl } from '@/renderer/utils/platform';
 import { isElectronDesktop } from '@/renderer/utils/platform';
@@ -70,7 +71,7 @@ const OFFICE_ERROR_I18N_KEYS: Record<OfficeWatchErrorCode, string> = {
   PATH_OUTSIDE_SANDBOX: 'preview.office.errors.outsideSandbox',
 };
 
-export const OFFICECLI_INSTALL_URL = 'https://github.com/iOfficeAI/OfficeCLI/releases';
+export const OFFICECLI_INSTALL_URL = brand.officeCliInstallUrl;
 
 interface OfficeWatchViewerProps {
   docType: DocType;
@@ -143,7 +144,7 @@ export function resolveOfficeErrorActions(
     // A desktop install link would point web users at the wrong machine —
     // give them the server-side command instead.
     showServerInstallGuide: !isElectron && officecliMissing,
-    showInstallLink: isElectron && code === 'OFFICECLI_NOT_FOUND',
+    showInstallLink: isElectron && code === 'OFFICECLI_NOT_FOUND' && Boolean(OFFICECLI_INSTALL_URL),
     showRetry: officecliMissing || code === 'OFFICECLI_PORT_TIMEOUT',
   };
 }

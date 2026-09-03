@@ -39,9 +39,9 @@ describe('OfficeWatchViewer module shape', () => {
     expect((mod.default as { length: number }).length).toBeLessThanOrEqual(2);
   });
 
-  it('uses official iOfficeAI OfficeCLI releases page', async () => {
+  it('hides the OfficeCLI install URL when brand.officeCliInstallUrl is empty', async () => {
     const mod = await import('@/renderer/pages/conversation/Preview/components/viewers/OfficeWatchViewer');
-    expect(mod.OFFICECLI_INSTALL_URL).toBe('https://github.com/iOfficeAI/OfficeCLI/releases');
+    expect(mod.OFFICECLI_INSTALL_URL).toBe('');
   });
 });
 
@@ -128,11 +128,11 @@ describe('resolveOfficeErrorActions', () => {
     });
   });
 
-  it('electron mode keeps the local install link and never shows the server guide', async () => {
+  it('electron mode hides the GitHub install link when no install URL is configured', async () => {
     const resolveOfficeErrorActions = await load();
     expect(resolveOfficeErrorActions('OFFICECLI_NOT_FOUND', true)).toEqual({
       showServerInstallGuide: false,
-      showInstallLink: true,
+      showInstallLink: false,
       showRetry: true,
     });
   });

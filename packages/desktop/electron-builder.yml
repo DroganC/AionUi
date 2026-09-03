@@ -1,10 +1,10 @@
 appId: com.aionui.app
-productName: AionUi
-executableName: AionUi
-copyright: Copyright © 2024 AionUi
+productName: Wework
+executableName: Wework
+copyright: Copyright © 2024 Wework
 
 protocols:
-  - name: AionUi Protocol
+  - name: Wework Protocol
     schemes:
       - aionui
 
@@ -175,7 +175,7 @@ linux:
   description: ${description}
   desktop:
     entry:
-      Name: AionUi
+      Name: Wework
       Comment: ${description}
       Icon: AionUi
       Categories: Office;Utility;

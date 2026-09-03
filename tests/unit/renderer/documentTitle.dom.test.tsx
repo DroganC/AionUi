@@ -18,6 +18,7 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
+import { brand } from '@/common/config/brand';
 import DocumentTitle, { titleForPath } from '@/renderer/components/layout/DocumentTitle';
 
 describe('titleForPath', () => {
@@ -25,23 +26,21 @@ describe('titleForPath', () => {
 
   it('uses the login title on the login route only', () => {
     expect(titleForPath('/login', t)).toBe('t(login.pageTitle)');
-    expect(titleForPath('/guid', t)).toBe('AionUi');
-    expect(titleForPath('/conversation/abc', t)).toBe('AionUi');
-    expect(titleForPath('/settings/agent', t)).toBe('AionUi');
+    expect(titleForPath('/guid', t)).toBe(brand.productName);
+    expect(titleForPath('/conversation/abc', t)).toBe(brand.productName);
+    expect(titleForPath('/settings/agent', t)).toBe(brand.productName);
   });
 });
 
 describe('DocumentTitle', () => {
-  it('resets the title to AionUi after leaving the login page', () => {
-    // The old behaviour set document.title once on the login page and never
-    // updated it again, so post-login pages kept the login title.
-    document.title = 'AionUi - stale login title';
+  it('resets the title to the product name after leaving the login page', () => {
+    document.title = `${brand.productName} - stale login title`;
     render(
       <MemoryRouter initialEntries={['/guid']}>
         <DocumentTitle />
       </MemoryRouter>
     );
-    expect(document.title).toBe('AionUi');
+    expect(document.title).toBe(brand.productName);
   });
 
   it('sets the localised login title on the login route', () => {

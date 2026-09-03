@@ -6,6 +6,7 @@
 
 import i18n from 'i18next';
 import { ProcessConfig } from '@process/utils/initStorage';
+import { brandI18nVariables } from '@/common/config/brand';
 import {
   DEFAULT_LANGUAGE,
   normalizeLanguageCode,
@@ -67,7 +68,7 @@ export const i18nReady = (async (): Promise<void> => {
     },
     fallbackLng: DEFAULT_LANGUAGE,
     debug: false,
-    interpolation: { escapeValue: false },
+    interpolation: { escapeValue: false, defaultVariables: brandI18nVariables },
   });
 
   const language = await ProcessConfig.get('language');

@@ -14,7 +14,7 @@
     "error": "Erro",
     "unread": "Nova execução",
     "unconfigured": "Sem tarefa agendada",
-    "defaultPrompt": "Todos os dias às 10h, pesquise as últimas notícias sobre IA, resuma e gere um relatório de insights. (Use a habilidade /cron para criar uma tarefa agendada no AionUi.)"
+    "defaultPrompt": "Todos os dias às 10h, pesquise as últimas notícias sobre IA, resuma e gere um relatório de insights. (Use a habilidade /cron para criar uma tarefa agendada no {{productName}}.)"
   },
   "actions": {
     "goTo": "Ver Chat",
@@ -54,7 +54,7 @@
     "newTask": "Nova tarefa",
     "createViaChat": "Criar via chat",
     "createManually": "Criar manualmente",
-    "description": "Execute tarefas agendadas. Você também pode pedir ao AionUi em qualquer conversa para criar uma para você.",
+    "description": "Execute tarefas agendadas. Você também pode pedir ao {{productName}} em qualquer conversa para criar uma para você.",
     "createTask": "Criar Tarefa Agendada",
     "editTask": "Editar Tarefa Agendada",
     "createSuccess": "Tarefa criada com sucesso",

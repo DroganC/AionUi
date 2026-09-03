@@ -6,6 +6,7 @@
 
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { brand } from '@/common/config/brand';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -18,7 +19,7 @@ import { useTranslation } from 'react-i18next';
  * navigation and language switches.
  */
 export function titleForPath(pathname: string, t: (key: string) => string): string {
-  return pathname.startsWith('/login') ? t('login.pageTitle') : 'AionUi';
+  return pathname.startsWith('/login') ? t('login.pageTitle') : brand.productName;
 }
 
 const DocumentTitle: React.FC = () => {
